@@ -1088,6 +1088,43 @@ function verifyStaleOwnerRecordDoesNotClaimARecreatedBundle() {
   }
 }
 
+function verifyUninstallRemovesOwnOwnerRecordsOnly() {
+  const testRoot = mkdtempSync(path.join(os.tmpdir(), "meta-kim-runtime-owner-uninstall-"));
+  try {
+    const candidate = preparePackedCandidate(testRoot);
+    const uninstall = (runtime) => {
+      const result = run(
+        process.execPath,
+        [path.join(candidate.workspace, "scripts", "uninstall.mjs"), "--scope=global", "--yes"],
+        { cwd: runtime.userHome, env: { ...runtime.env, METAKIM_LANG: "en" } },
+      );
+      return `${result.stdout ?? ""}\n${result.stderr ?? ""}`;
+    };
+
+    const own = isolatedRuntime(testRoot, "own-home");
+    const { layout: ownLayout } = syncPackedVersion(candidate, own, own.userHome, null);
+    const ownRecord = durableOwnerRecordPath(own.userHome, ownLayout);
+    assert.ok(existsSync(ownRecord));
+    const ownOutput = uninstall(own);
+    assert.equal(existsSync(ownLayout.bundleDir), false, ownOutput);
+    assert.equal(existsSync(ownRecord), false, `uninstall removes the owner record this HOME wrote\n${ownOutput}`);
+
+    // A record that names another installation is not this HOME's to remove.
+    const other = isolatedRuntime(testRoot, "other-home");
+    const { layout: otherLayout } = syncPackedVersion(candidate, other, other.userHome, null);
+    const foreignRecord = durableOwnerRecordPath(other.userHome, otherLayout);
+    const foreign = JSON.parse(readFileSync(foreignRecord, "utf8"));
+    foreign.installManifest = path.join(testRoot, "third-home", ".meta-kim", "install-manifest.json");
+    const foreignBytes = `${JSON.stringify(foreign, null, 2)}\n`;
+    writeFileSync(foreignRecord, foreignBytes);
+    const otherOutput = uninstall(other);
+    assert.equal(existsSync(otherLayout.bundleDir), false, otherOutput);
+    assert.equal(readFileSync(foreignRecord, "utf8"), foreignBytes, "a record naming another installation stays");
+  } finally {
+    rmSync(testRoot, { recursive: true, force: true });
+  }
+}
+
 function verifyFileAddedAfterFinalCheckSurvivesRetirement() {
   const testRoot = mkdtempSync(path.join(os.tmpdir(), "meta-kim-runtime-retire-late-file-"));
   try {
@@ -1334,4 +1371,11 @@ test(
   "an owner record does not claim a bundle directory that was removed and created again",
   SERIAL_TEST_OPTIONS,
   verifyStaleOwnerRecordDoesNotClaimARecreatedBundle,
+);
+
+
+test(
+  "uninstall removes the durable MCP owner records this HOME wrote and keeps foreign ones",
+  SERIAL_TEST_OPTIONS,
+  verifyUninstallRemovesOwnOwnerRecordsOnly,
 );

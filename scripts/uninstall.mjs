@@ -492,6 +492,35 @@ function buildGlobalRemovalPolicy() {
 
 const GLOBAL_REMOVAL_POLICY = buildGlobalRemovalPolicy();
 
+// Global sync leaves an owner record for every durable MCP bundle directory it
+// creates, in the runtime store beside the bundle. The record belongs to the
+// bundle's manifest entry: it goes when this HOME's bundle goes, and only
+// while it still names this HOME's install manifest and this bundle.
+function removeOwnDurableBundleOwnerRecord(bundleDir) {
+  const runtimeRoot = path.join(
+    GLOBAL_REMOVAL_POLICY.durableRuntimeBundle.runtimeBaseDir,
+    ".meta-kim",
+    "runtime",
+  );
+  const relative = path.relative(runtimeRoot, bundleDir);
+  if (!relative || relative.startsWith("..") || path.isAbsolute(relative)) return;
+  const recordPath = path.join(runtimeRoot, ".meta-kim-bundle-owners", `${relative}.json`);
+  try {
+    const stats = lstatSync(recordPath);
+    if (stats.isSymbolicLink() || !stats.isFile() || !allDirectoryAncestorsArePlain(path.dirname(recordPath))) return;
+    const record = JSON.parse(readFileSync(recordPath, "utf8"));
+    if (
+      typeof record?.bundleDir !== "string" ||
+      typeof record?.installManifest !== "string" ||
+      pathKey(record.bundleDir) !== pathKey(bundleDir) ||
+      pathKey(record.installManifest) !== pathKey(manifestPathFor("global"))
+    ) return;
+    rmSync(recordPath, { force: true });
+  } catch {
+    // A missing or unreadable record is left as it is.
+  }
+}
+
 function trustedDurableRuntimeBundleEntry(entry) {
   const rule = GLOBAL_REMOVAL_POLICY.durableRuntimeBundle;
   if (
@@ -2896,6 +2925,9 @@ async function main() {
             : removeExactManagedRuntimeBundle(a);
       if (result.success) {
         if (!result.missing) removedCount += 1;
+        if (a.purpose === DURABLE_MCP_BUNDLE_PURPOSE && a.manifestScope === "global") {
+          removeOwnDurableBundleOwnerRecord(a.path);
+        }
         if (bundleOwnership) {
           bundleOwnership.forget(a.path, a.purpose);
           for (const proof of a.proofFiles) {
