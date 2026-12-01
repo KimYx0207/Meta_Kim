@@ -251,9 +251,9 @@
         "setup.mjs"
       ],
       "sourceArtifacts": [
-        { "path": "canonical/runtime-assets/claude", "digestKind": "sha256", "sha256": "8fba85a1b66e5ebe35ddd70c42bb11cc490e513b15c09aa4ea64a29f6ffa1976" },
+        { "path": "canonical/runtime-assets/claude", "digestKind": "sha256", "sha256": "fe52f539385bf8689b0d39c64107d952f20125c5deb52406b33290bad789a34c" },
         { "path": "scripts/runtime-hook-mapping.mjs", "digestKind": "sha256", "sha256": "4cf5c5f56d19ad2bc6c1bd25cc193e384f33d76fb4ca6f801e6e681de2ccb1ea" },
-        { "path": "setup.mjs", "digestKind": "sha256", "sha256": "f8f926e0ec443ccebd355c72c2782ac12135d54a02f951b5c34d3d4d4ed9ac45" }
+        { "path": "setup.mjs", "digestKind": "sha256", "sha256": "4f46348527746816ad497644109fff42df3264539d6a1fa79f5135aa671eb9d2" }
       ],
       "summary": "Canonical runtime projection sources and install wiring are present in the repository.",
       "limitations": [
@@ -564,8 +564,8 @@
       "sourceArtifacts": [
         { "path": "canonical/runtime-assets/codex", "digestKind": "sha256", "sha256": "963571257fe2d043793ddd2e34ef2a272f0e27dd6ce87a01e85a99591fc1bcc5" },
         { "path": "scripts/runtime-hook-mapping.mjs", "digestKind": "sha256", "sha256": "4cf5c5f56d19ad2bc6c1bd25cc193e384f33d76fb4ca6f801e6e681de2ccb1ea" },
-        { "path": "setup.mjs", "digestKind": "sha256", "sha256": "f8f926e0ec443ccebd355c72c2782ac12135d54a02f951b5c34d3d4d4ed9ac45" },
-        { "path": "AGENTS.md", "digestKind": "sha256", "sha256": "f31dcafe17735dcc34898d64e778218aedde620ae11832a54496bec3f162b587" }
+        { "path": "setup.mjs", "digestKind": "sha256", "sha256": "4f46348527746816ad497644109fff42df3264539d6a1fa79f5135aa671eb9d2" },
+        { "path": "AGENTS.md", "digestKind": "sha256", "sha256": "696b3348ddcfefe0d8e9e82fa87a596c68c37c9361b8e3de0eb2ee1b4cf629bb" }
       ],
       "summary": "Canonical runtime projection sources and install wiring are present in the repository.",
       "limitations": [
@@ -938,8 +938,8 @@
       ],
       "sourceArtifacts": [
         { "path": "canonical/runtime-assets/openclaw", "digestKind": "sha256", "sha256": "d92f7b19874f5ca96226ef5d9361d20931a43ab97829b5c62d59da77dd0c76ca" },
-        { "path": "scripts/sync-runtimes.mjs", "digestKind": "sha256", "sha256": "b815e3c160c2140f521a820e0588f1d95db80040ecc4854c420a6088e66931e3" },
-        { "path": "setup.mjs", "digestKind": "sha256", "sha256": "f8f926e0ec443ccebd355c72c2782ac12135d54a02f951b5c34d3d4d4ed9ac45" }
+        { "path": "scripts/sync-runtimes.mjs", "digestKind": "sha256", "sha256": "09ecdba4fb33efd5274430c6963f2f5391c0a2187344de943706358c1a2fd0f0" },
+        { "path": "setup.mjs", "digestKind": "sha256", "sha256": "4f46348527746816ad497644109fff42df3264539d6a1fa79f5135aa671eb9d2" }
       ],
       "summary": "Canonical runtime projection sources and install wiring are present in the repository.",
       "limitations": [
@@ -1293,7 +1293,7 @@
       "sourceArtifacts": [
         { "path": "canonical/runtime-assets/cursor", "digestKind": "sha256", "sha256": "786f610efc8d8f2c3e61e8260c4ce9b4f00da6af82701958fb46097b8c8c3780" },
         { "path": "scripts/runtime-hook-mapping.mjs", "digestKind": "sha256", "sha256": "4cf5c5f56d19ad2bc6c1bd25cc193e384f33d76fb4ca6f801e6e681de2ccb1ea" },
-        { "path": "setup.mjs", "digestKind": "sha256", "sha256": "f8f926e0ec443ccebd355c72c2782ac12135d54a02f951b5c34d3d4d4ed9ac45" }
+        { "path": "setup.mjs", "digestKind": "sha256", "sha256": "4f46348527746816ad497644109fff42df3264539d6a1fa79f5135aa671eb9d2" }
       ],
       "summary": "Canonical runtime projection sources and install wiring are present in the repository.",
       "limitations": [
@@ -1459,10 +1459,10 @@
         "canonical/runtime-assets/shared/hooks/native-runtime-adapter.mjs"
       ],
       "sourceArtifacts": [
-        { "path": "scripts/meta-kim-sync-config.mjs", "digestKind": "sha256", "sha256": "13ce2792a86a2356dc4df182e947b8f14fbea2c73f5f11fd11dacb793b7bdecf" },
+        { "path": "scripts/meta-kim-sync-config.mjs", "digestKind": "sha256", "sha256": "0f2ec6217fa53b509dc471791613a5fb6fc110f7066f618643769d10c14c27ef" },
         { "path": "scripts/native-runtime-projection.mjs", "digestKind": "sha256", "sha256": "4ca0499a542ef447eaf536ba44949f46093984d7dd6ba0e0bcba90c6353176dd" },
-        { "path": "scripts/sync-runtimes.mjs", "digestKind": "sha256", "sha256": "b815e3c160c2140f521a820e0588f1d95db80040ecc4854c420a6088e66931e3" },
-        { "path": "scripts/sync-global-meta-theory.mjs", "digestKind": "sha256", "sha256": "d8054e6f8bb2fe326692b33bcac711d2b145408106c89d36d27d7e09139f0061" },
+        { "path": "scripts/sync-runtimes.mjs", "digestKind": "sha256", "sha256": "09ecdba4fb33efd5274430c6963f2f5391c0a2187344de943706358c1a2fd0f0" },
+        { "path": "scripts/sync-global-meta-theory.mjs", "digestKind": "sha256", "sha256": "b8b4e38c91f69194b24e5bd0bddd5d5e789db8f4b3f66eea6ab4c79eaae90bdf" },
         { "path": "canonical/runtime-assets/shared/hooks/native-runtime-adapter.mjs", "digestKind": "sha256", "sha256": "d2ba0b6af1f872cf8a0baaa4a4e0cee10d5ca3fffe359705dc25a926a0f28750" }
       ],
       "summary": "Canonical projections and existing install/update/check/uninstall wiring include native schema adapters and exact JSON mutation ownership.",
@@ -1596,10 +1596,10 @@
         "canonical/runtime-assets/shared/hooks/native-runtime-adapter.mjs"
       ],
       "sourceArtifacts": [
-        { "path": "scripts/meta-kim-sync-config.mjs", "digestKind": "sha256", "sha256": "13ce2792a86a2356dc4df182e947b8f14fbea2c73f5f11fd11dacb793b7bdecf" },
+        { "path": "scripts/meta-kim-sync-config.mjs", "digestKind": "sha256", "sha256": "0f2ec6217fa53b509dc471791613a5fb6fc110f7066f618643769d10c14c27ef" },
         { "path": "scripts/native-runtime-projection.mjs", "digestKind": "sha256", "sha256": "4ca0499a542ef447eaf536ba44949f46093984d7dd6ba0e0bcba90c6353176dd" },
-        { "path": "scripts/sync-runtimes.mjs", "digestKind": "sha256", "sha256": "b815e3c160c2140f521a820e0588f1d95db80040ecc4854c420a6088e66931e3" },
-        { "path": "scripts/sync-global-meta-theory.mjs", "digestKind": "sha256", "sha256": "d8054e6f8bb2fe326692b33bcac711d2b145408106c89d36d27d7e09139f0061" },
+        { "path": "scripts/sync-runtimes.mjs", "digestKind": "sha256", "sha256": "09ecdba4fb33efd5274430c6963f2f5391c0a2187344de943706358c1a2fd0f0" },
+        { "path": "scripts/sync-global-meta-theory.mjs", "digestKind": "sha256", "sha256": "b8b4e38c91f69194b24e5bd0bddd5d5e789db8f4b3f66eea6ab4c79eaae90bdf" },
         { "path": "canonical/runtime-assets/shared/hooks/native-runtime-adapter.mjs", "digestKind": "sha256", "sha256": "d2ba0b6af1f872cf8a0baaa4a4e0cee10d5ca3fffe359705dc25a926a0f28750" }
       ],
       "summary": "Canonical projections and existing install/update/check/uninstall wiring include native schema adapters and exact JSON mutation ownership.",

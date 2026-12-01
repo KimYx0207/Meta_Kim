@@ -62,11 +62,14 @@ import {
 } from "./global-runtime-mcp.mjs";
 import {
   globalAgentProjectionFileName,
+  globalProjectionOwner,
+  resolveClaudeUserConfigPath,
   resolveRuntimeProfilesFromManifest,
   resolveRuntimeProjection,
   syncManifestPath,
 } from "./meta-kim-sync-config.mjs";
 import { resolveOpenClawWorkspaceOwnedFiles } from "./openclaw-workspace-projection.mjs";
+import { loadMetaKimConfig } from "./meta-kim-config-loader.mjs";
 import { invertNativeJsonMutations, normalizeNativeJsonMutations } from "./native-runtime-projection.mjs";
 import { listJoinedProjectRegistryEntries } from "./project-registry.mjs";
 import { inspectTrustedPath } from "./safe-managed-file-operations.mjs";
@@ -81,6 +84,7 @@ import {
   snapshotMcpMemoryBootArtifactFile,
 } from "./mcp-memory-boot-artifacts.mjs";
 import {
+  PROJECTION_PACKAGE_PURPOSE,
   resolveGlobalProjectionPackageLayout,
   withProjectionDigestLock,
 } from "./global-projection-package-store.mjs";
@@ -95,8 +99,9 @@ const GLOBAL_OWNERSHIP_POLICY_PATH = path.join(
 );
 const RUNTIME_BUNDLE_PURPOSE_SUFFIX = "-runtime-bundle";
 const DURABLE_MCP_BUNDLE_PURPOSE = "claude-global-mcp-runtime-bundle";
-const PRIMARY_PROJECTION_BUNDLE_PURPOSE =
-  "primary-runtime-global-projection-package-runtime-bundle";
+const PRIMARY_PROJECTION_BUNDLE_PURPOSE = PROJECTION_PACKAGE_PURPOSE.bundle;
+const SUPERSEDED_PROJECTION_BUNDLE_PURPOSE = PROJECTION_PACKAGE_PURPOSE.supersededBundle;
+const PROJECTION_BUNDLE_PROOF_ROLES = new Set(["receipt", "package-manifest", "cli", "sync-script"]);
 const PROJECTION_PACKAGE_RECEIPT_SCHEMA =
   "meta-kim-global-projection-package-v1";
 const REQUIRED_BUNDLE_PROOF_ROLES_BY_PURPOSE = new Map([
@@ -104,17 +109,20 @@ const REQUIRED_BUNDLE_PROOF_ROLES_BY_PURPOSE = new Map([
     DURABLE_MCP_BUNDLE_PURPOSE,
     new Set(["package-manifest", "cli", "server"]),
   ],
-  [
-    PRIMARY_PROJECTION_BUNDLE_PURPOSE,
-    new Set(["receipt", "package-manifest", "cli", "sync-script"]),
-  ],
+  [PRIMARY_PROJECTION_BUNDLE_PURPOSE, PROJECTION_BUNDLE_PROOF_ROLES],
+  [SUPERSEDED_PROJECTION_BUNDLE_PURPOSE, PROJECTION_BUNDLE_PROOF_ROLES],
 ]);
 const BUNDLE_SOURCE_BY_PURPOSE = new Map([
   [DURABLE_MCP_BUNDLE_PURPOSE, "sync-global-meta-theory"],
   [PRIMARY_PROJECTION_BUNDLE_PURPOSE, "sync-global-meta-theory"],
+  [SUPERSEDED_PROJECTION_BUNDLE_PURPOSE, "sync-global-meta-theory"],
 ]);
 const PACKAGE_VERSION_RE = /^[0-9A-Za-z][0-9A-Za-z._+-]*$/u;
 const SHA256_RE = /^[a-f0-9]{64}$/u;
+
+function isProjectionBundlePurpose(purpose) {
+  return purpose === PRIMARY_PROJECTION_BUNDLE_PURPOSE || purpose === SUPERSEDED_PROJECTION_BUNDLE_PURPOSE;
+}
 
 function pathKey(value) {
   const resolved = path.resolve(value);
@@ -295,7 +303,8 @@ function readGlobalOwnershipPolicy() {
     !policy.durableRuntimeBundle ||
     typeof policy.durableRuntimeBundle !== "object" ||
     !policy.projectionPackageStore ||
-    typeof policy.projectionPackageStore !== "object"
+    typeof policy.projectionPackageStore !== "object" ||
+    !policy.managedDependencies?.retainedSource
   ) {
     throw new Error(`Invalid global install ownership policy: ${GLOBAL_OWNERSHIP_POLICY_PATH}`);
   }
@@ -316,6 +325,29 @@ function buildGlobalRemovalPolicy() {
     distribution,
   );
   const ownershipPolicy = readGlobalOwnershipPolicy();
+  const dependencyPolicy = ownershipPolicy.managedDependencies;
+  const sharedSource = dependencyPolicy.retainedSource;
+  if (dependencyPolicy.sourceOwner !== "install-global-skills-all-runtimes" ||
+      sharedSource.category !== CATEGORIES.I || sharedSource.purpose !== "kim-service-dependency-source" ||
+      sharedSource.path !== ".meta-kim/runtime/dependency-projects/kim-service") {
+    throw new Error("Invalid global ownership managedDependencies");
+  }
+  const dependencySkillPaths = new Map();
+  for (const skill of loadMetaKimConfig({ repoRoot: REPO_ROOT, env: {} }).skills.skills) {
+    if (!/^[a-z0-9][a-z0-9._-]*$/iu.test(skill.id) || skill.claudePlugin ||
+        ["pluginMarketplace", "upstreamCli"].includes(skill.installMethod)) continue;
+    const rootSegment = skill.installRoot === "plugins" && !skill.pluginHookCompat ? "plugins" : "skills";
+    const paths = new Set();
+    for (const runtimeId of skill.targets) {
+      if (!profiles[runtimeId]) continue;
+      const { baseDir } = resolveRuntimeProjection(runtimeId, "global");
+      paths.add(pathKey(path.join(baseDir, rootSegment, skill.id)));
+      if (runtimeId === "codex" && skill.id === "meta-skill-creator") {
+        paths.add(pathKey(path.join(homedir(), ".agents", "skills", skill.id)));
+      }
+    }
+    dependencySkillPaths.set(`${skill.id}-global-skill`, paths);
+  }
   const descriptors = [];
   for (const [runtimeId, profile] of Object.entries(profiles)) {
     const projection = resolveRuntimeProjection(runtimeId, "global");
@@ -338,7 +370,7 @@ function buildGlobalRemovalPolicy() {
         category: assetKey.endsWith("File")
           ? CATEGORIES.C
           : projectionCategory(assetType),
-        sourceOwner: profile.projection.globalAssetOwners[assetType],
+        sourceOwner: globalProjectionOwner(profile, assetType, assetKey),
         ownershipIdentities: null,
       });
     }
@@ -420,6 +452,7 @@ function buildGlobalRemovalPolicy() {
     projectionRule.category !== CATEGORIES.C ||
     projectionRule.sourceOwner !== "sync-global-meta-theory" ||
     projectionRule.bundlePurpose !== PRIMARY_PROJECTION_BUNDLE_PURPOSE ||
+    projectionRule.supersededBundlePurpose !== SUPERSEDED_PROJECTION_BUNDLE_PURPOSE ||
     projectionRule.base !== "home" ||
     projectionRelPath !== ".meta-kim/runtime/projection-packages" ||
     projectionRule.layout !==
@@ -437,6 +470,11 @@ function buildGlobalRemovalPolicy() {
     profiles,
     descriptors,
     externalEntries,
+    managedDependencies: {
+      sourceOwner: dependencyPolicy.sourceOwner,
+      retainedSource: { ...sharedSource, rootPath: path.resolve(homedir(), sharedSource.path) },
+      skillPaths: dependencySkillPaths,
+    },
     durableRuntimeBundle: {
       ...durableRule,
       runtimeBaseDir: durableRuntimeBaseDir,
@@ -548,7 +586,10 @@ function resolveProjectionPackageCli(packageManifest) {
 
 function trustedProjectionPackageRuntimeBundleEntry(entry) {
   const rule = GLOBAL_REMOVAL_POLICY.projectionPackageStore;
+  const bundlePurpose = [rule.bundlePurpose, rule.supersededBundlePurpose].find((purpose) =>
+    entry.purpose === purpose || entry.purpose?.startsWith(`${purpose}:`));
   if (
+    !bundlePurpose ||
     entry.category !== rule.category ||
     entry.source !== rule.sourceOwner ||
     entry.runtimeTarget != null ||
@@ -594,20 +635,20 @@ function trustedProjectionPackageRuntimeBundleEntry(entry) {
   ) return false;
 
   const exactIdentities = new Map([
-    [rule.bundlePurpose, { kind: "dir", path: digestDir }],
-    [`${rule.bundlePurpose}:receipt`, {
+    [bundlePurpose, { kind: "dir", path: digestDir }],
+    [`${bundlePurpose}:receipt`, {
       kind: "file",
       path: path.join(digestDir, "receipt.json"),
     }],
-    [`${rule.bundlePurpose}:package-manifest`, {
+    [`${bundlePurpose}:package-manifest`, {
       kind: "file",
       path: packageManifestPath,
     }],
-    [`${rule.bundlePurpose}:cli`, {
+    [`${bundlePurpose}:cli`, {
       kind: "file",
       path: path.resolve(packageRoot, cliRelative),
     }],
-    [`${rule.bundlePurpose}:sync-script`, {
+    [`${bundlePurpose}:sync-script`, {
       kind: "file",
       path: path.join(packageRoot, "scripts", "sync-global-meta-theory.mjs"),
     }],
@@ -630,7 +671,7 @@ function stableJson(value) {
   return JSON.stringify(value);
 }
 
-function normalizeManagedHookFragment(fragment) {
+function normalizeManagedHookFragment(fragment, allowFlatCommands) {
   if (
     !fragment ||
     typeof fragment !== "object" ||
@@ -642,7 +683,8 @@ function normalizeManagedHookFragment(fragment) {
     !fragment.hook ||
     typeof fragment.hook !== "object" ||
     Array.isArray(fragment.hook) ||
-    fragment.hook.type !== "command" ||
+    (fragment.hook.type !== "command" &&
+      !(allowFlatCommands && !Object.hasOwn(fragment.hook, "type"))) ||
     typeof fragment.hook.command !== "string" ||
     !fragment.hook.command
   ) return null;
@@ -698,8 +740,9 @@ export function manifestEntryToFinding(entry) {
   if (entry.kind === "settings-merge") {
     const commands = entry.mergedHookCommands || [];
     const rawFragments = entry.mergedHookFragments;
+    const allowFlatCommands = entry.purpose === "cursor-global-hooks-json-merge";
     const normalizedFragments = Array.isArray(rawFragments)
-      ? rawFragments.map(normalizeManagedHookFragment)
+      ? rawFragments.map((fragment) => normalizeManagedHookFragment(fragment, allowFlatCommands))
       : null;
     const managedHookFragments = normalizedFragments &&
         normalizedFragments.every(Boolean)
@@ -791,7 +834,8 @@ function findingsFromOneManifest(manifest) {
       finding.bundleProofFiles = manifest.entries
         .filter((candidate) =>
           typeof candidate.purpose === "string" &&
-          candidate.purpose.startsWith(proofPrefix),
+          candidate.purpose.startsWith(proofPrefix) &&
+          (!isProjectionBundlePurpose(finding.purpose) || isStrictDescendant(finding.path, candidate.path)),
         )
         .map((candidate) => ({
           path: candidate.path,
@@ -827,6 +871,19 @@ function matchesExternalGlobalRule(entry, rule) {
     : pathAtOrWithin(rule.rootPath, entry.path);
 }
 
+function matchesManagedDependencyReceipt(entry) {
+  const { sourceOwner, retainedSource, skillPaths } = GLOBAL_REMOVAL_POLICY.managedDependencies;
+  if (entry.source !== sourceOwner || entry.kind !== "dir" || entry.runtimeTarget != null ||
+      !SHA256_RE.test(entry.directoryClosureSha256 ?? "") ||
+      !Number.isSafeInteger(entry.directoryClosureEntryCount) || entry.directoryClosureEntryCount < 1) return false;
+  if (entry.purpose === retainedSource.purpose) {
+    return entry.category === retainedSource.category &&
+      pathKey(path.dirname(entry.path)) === pathKey(retainedSource.rootPath) &&
+      path.basename(entry.path) === entry.directoryClosureSha256;
+  }
+  return entry.category === CATEGORIES.A && (skillPaths.get(entry.purpose)?.has(pathKey(entry.path)) ?? false);
+}
+
 function validateGlobalManifestEntryForRemoval(entry) {
   if (!manifestEntryIsActionable(entry)) return { ok: true };
   if (
@@ -839,6 +896,7 @@ function validateGlobalManifestEntryForRemoval(entry) {
 
   if (trustedDurableRuntimeBundleEntry(entry)) return { ok: true };
   if (trustedProjectionPackageRuntimeBundleEntry(entry)) return { ok: true };
+  if (matchesManagedDependencyReceipt(entry)) return { ok: true };
   if (isExactMcpMemoryBootManifestIdentity(entry, {
     homeRoot: homedir(),
     platformName: process.platform,
@@ -952,8 +1010,7 @@ export function manifestFindingsState({ scope, repoRoot }) {
       blockedReasons.push(`${manifestScope}:manifest_has_no_actionable_entries:${manifestPath}`);
       continue;
     }
-    findings.push(...currentFindings.map((finding) => finding.kind === "json-fragment-merge"
-      ? { ...finding, manifestScope } : finding));
+    findings.push(...currentFindings.map((finding) => ({ ...finding, manifestScope })));
   }
   return { findings, blockedReasons };
 }
@@ -984,6 +1041,7 @@ const MSG = {
     planHeader: "Planned actions:",
     actRemoveDir: (p) => `  − remove directory: ${p}`,
     actRemoveFile: (p) => `  − remove file: ${p}`,
+    actRetainSharedResource: (p) => `  ~ retain shared resource ${p}`,
     actStripSettings: (p, n) =>
       `  ~ strip ${n} Meta_Kim hook entr${n === 1 ? "y" : "ies"} from: ${p}`,
     actBackup: (p) => `  ↳ backup → ${p}`,
@@ -1023,6 +1081,7 @@ const MSG = {
     planHeader: "计划执行的操作：",
     actRemoveDir: (p) => `  − 删除目录：${p}`,
     actRemoveFile: (p) => `  − 删除文件：${p}`,
+    actRetainSharedResource: (p) => `  ~ 保留共享资源 ${p}`,
     actStripSettings: (p, n) => `  ~ 从 ${p} 移除 ${n} 条 Meta_Kim hook 条目`,
     actBackup: (p) => `  ↳ 备份 → ${p}`,
     actPipUninstall: (pkg) => `  − pip 卸载 ${pkg}（仅 --deep 时）`,
@@ -1061,6 +1120,7 @@ const MSG = {
     planHeader: "実行予定の操作：",
     actRemoveDir: (p) => `  − ディレクトリ削除：${p}`,
     actRemoveFile: (p) => `  − ファイル削除：${p}`,
+    actRetainSharedResource: (p) => `  ~ 共有リソースを保持 ${p}`,
     actStripSettings: (p, n) =>
       `  ~ ${p} から Meta_Kim 管理 hook を ${n} 件削除`,
     actBackup: (p) => `  ↳ バックアップ → ${p}`,
@@ -1098,6 +1158,7 @@ const MSG = {
     planHeader: "실행 예정 작업:",
     actRemoveDir: (p) => `  − 디렉터리 삭제: ${p}`,
     actRemoveFile: (p) => `  − 파일 삭제: ${p}`,
+    actRetainSharedResource: (p) => `  ~ 공유 리소스 유지 ${p}`,
     actStripSettings: (p, n) => `  ~ ${p} 에서 Meta_Kim hook 항목 ${n} 건 제거`,
     actBackup: (p) => `  ↳ 백업 → ${p}`,
     actPipUninstall: (pkg) => `  − pip uninstall ${pkg} (--deep 전용)`,
@@ -1194,25 +1255,37 @@ function isManagedRepoCommand(command) {
   return [...REPO_HOOK_FILES].some((f) => n.endsWith(f)) || isRetiredHookCommand(command);
 }
 
-function stripManagedHookBlocks(hooksSection, predicate) {
+function stripManagedHookBlocks(hooksSection, predicate, exact) {
   if (!hooksSection || typeof hooksSection !== "object") {
     return { hooks: {}, stripped: 0 };
   }
   let stripped = 0;
   const next = {};
   for (const [event, blocks] of Object.entries(hooksSection)) {
+    if (!Array.isArray(blocks)) {
+      next[event] = blocks;
+      continue;
+    }
     const kept = [];
-    for (const block of blocks ?? []) {
-      const filtered = (block.hooks ?? []).filter((h) => {
-        const hit = predicate(h.command ?? "", event, block, h);
+    for (const block of blocks) {
+      if (!Array.isArray(block?.hooks)) {
+        if (exact && typeof block?.command === "string" && predicate(block.command, event, block, block)) {
+          stripped += 1;
+        } else {
+          kept.push(block);
+        }
+        continue;
+      }
+      const filtered = block.hooks.filter((h) => {
+        const hit = predicate(h?.command ?? "", event, block, h);
         if (hit) stripped += 1;
         return !hit;
       });
-      if (filtered.length > 0) {
+      if (filtered.length > 0 || block.hooks.length === 0) {
         kept.push({ ...block, hooks: filtered });
       }
     }
-    if (kept.length > 0) next[event] = kept;
+    if (kept.length > 0 || blocks.length === 0) next[event] = kept;
   }
   return { hooks: next, stripped };
 }
@@ -1247,12 +1320,42 @@ function isPrimaryProjectionReferenceFinding(finding) {
   );
 }
 
+function portableBundleReference(value) {
+  const normalized = value.replace(/\\+/gu, "/");
+  return process.platform === "win32" ? normalized.toLowerCase() : normalized;
+}
+
+function currentGlobalPackageReferences(bundlePath) {
+  const needle = portableBundleReference(path.resolve(bundlePath));
+  const referenceFiles = new Set([resolveClaudeUserConfigPath()]);
+  for (const { assetKey, rootPath } of GLOBAL_REMOVAL_POLICY.descriptors) {
+    if (["hooksFile", "configFile", "settingsFile", "mcpFile"].includes(assetKey)) {
+      referenceFiles.add(rootPath);
+    } else if (assetKey === "commandsDir" && existsSync(rootPath)) {
+      for (const entry of readdirSync(rootPath)) {
+        if (entry.endsWith(".md")) referenceFiles.add(path.join(rootPath, entry));
+      }
+    }
+  }
+  return [...referenceFiles].filter((filePath) => {
+    try {
+      const stat = lstatSync(filePath);
+      if (!stat.isFile() || stat.isSymbolicLink()) return true;
+      return portableBundleReference(readFileSync(filePath, "utf8")).includes(needle);
+    } catch (error) {
+      if (error.code === "ENOENT") return false;
+      // An unreadable active configuration cannot prove a digest is unused.
+      return true;
+    }
+  });
+}
+
 /** A global uninstall must not strand a still-enrolled project's native hooks/MCP. */
 export async function joinedProjectPackageReferences(bundlePath, { homeDir = homedir() } = {}) {
   const references = [];
-  const needle = path.resolve(bundlePath).replaceAll("\\", "/");
+  const needle = portableBundleReference(path.resolve(bundlePath));
   const containsReference = (value) => {
-    if (typeof value === "string") return value.replaceAll("\\", "/").includes(needle);
+    if (typeof value === "string") return portableBundleReference(value).includes(needle);
     if (Array.isArray(value)) return value.some(containsReference);
     return value && typeof value === "object" ? Object.values(value).some(containsReference) : false;
   };
@@ -1349,8 +1452,18 @@ function planActions({
     };
   }
   const actions = [];
+  const closedGlobalHookDirectories = findings.filter((finding) =>
+    finding.manifestScope === "global" && finding.category === CATEGORIES.B && finding.kind === "dir"
+  );
 
   for (const f of findings) {
+    if (f.manifestScope === "global" && (
+      f.purpose === GLOBAL_REMOVAL_POLICY.managedDependencies.retainedSource.purpose ||
+      (f.kind === "file" && f.purpose === "cursor-global-mcpFile")
+    )) {
+      actions.push({ kind: "retain-shared-resource", path: f.path });
+      continue;
+    }
     const primaryProjectionReferenceCleanup =
       isPrimaryProjectionReferenceFinding(f);
     switch (f.category) {
@@ -1366,13 +1479,16 @@ function planActions({
         break;
       }
       case CATEGORIES.B: {
-        if (f.mcpMemoryBootArtifact === true || typeof f.recoverySignature === "string") {
+        const standaloneGlobalHook = f.manifestScope === "global" && f.kind === "file" &&
+          !f.mcpMemoryBootArtifact &&
+          !closedGlobalHookDirectories.some((directory) => isStrictDescendant(directory.path, f.path));
+        if (standaloneGlobalHook || f.mcpMemoryBootArtifact === true || typeof f.recoverySignature === "string") {
           actions.push({
             kind: "remove",
             path: f.path,
             catLabel: "B",
             recursive: false,
-            primaryProjectionReferenceCleanup,
+            primaryProjectionReferenceCleanup: standaloneGlobalHook || primaryProjectionReferenceCleanup,
             ...removalIntegrity(f),
           });
           break;
@@ -1409,6 +1525,8 @@ function planActions({
             catLabel: "C",
             mutationJournal: f.tomlMutationJournal,
             primaryProjectionReferenceCleanup,
+            manifestScope: f.manifestScope,
+            purpose: f.purpose,
           });
           break;
         }
@@ -1437,6 +1555,7 @@ function planActions({
             closureSha256: f.directoryClosureSha256,
             closureEntryCount: f.directoryClosureEntryCount,
             proofFiles: f.bundleProofFiles ?? [],
+            manifestScope: f.manifestScope,
           });
           break;
         }
@@ -1449,6 +1568,8 @@ function planActions({
           exactFragments: f.manifestManaged ? f.managedHookFragments : null,
           requiresExactFragments: f.manifestManaged === true,
           primaryProjectionReferenceCleanup,
+          manifestScope: f.manifestScope,
+          purpose: f.purpose,
         });
         break;
       }
@@ -1569,7 +1690,7 @@ export function orderUninstallActions(actions) {
     if (action.kind === "strip-mcp") return 0;
     if (
       action.kind === "remove-bundle" &&
-      action.purpose === PRIMARY_PROJECTION_BUNDLE_PURPOSE
+      isProjectionBundlePurpose(action.purpose)
     ) return 100;
     if (action.kind === "remove-bundle") return 1;
     if (action.kind === "remove" && action.scanDerived && action.recursive) return 3;
@@ -1597,6 +1718,8 @@ function describe(action, t) {
       return `  ~ strip managed MCP ${action.serverName} from: ${action.path}`;
     case "remove-bundle":
       return `  − remove exact managed runtime bundle: ${action.path}`;
+    case "retain-shared-resource":
+      return t.actRetainSharedResource(action.path);
     case "pip-uninstall":
       return t.actPipUninstall(action.package);
     default:
@@ -1826,7 +1949,7 @@ export function stripManagedSettingsFile(
       return true;
     };
   }
-  const { hooks, stripped } = stripManagedHookBlocks(parsed.hooks ?? {}, predicate);
+  const { hooks, stripped } = stripManagedHookBlocks(parsed.hooks ?? {}, predicate, Array.isArray(action.exactFragments));
   if (!Number.isInteger(action.expectedCount) || action.expectedCount <= 0) {
     return { success: false, stripped: 0, reason: "no_managed_entries_recorded" };
   }
@@ -2494,7 +2617,7 @@ function inspectManagedBundle(action, rootPath = action.path) {
     !Array.isArray(action.proofFiles) ||
     action.proofFiles.length < requiredProofRoles.size ||
     (
-      action.purpose === PRIMARY_PROJECTION_BUNDLE_PURPOSE &&
+      isProjectionBundlePurpose(action.purpose) &&
       action.proofFiles.length !== requiredProofRoles.size
     )
   ) {
@@ -2542,7 +2665,7 @@ function inspectManagedBundle(action, rootPath = action.path) {
       return { ok: false, reason: "bundle_proof_drift" };
     }
   }
-  if (action.purpose === PRIMARY_PROJECTION_BUNDLE_PURPOSE) {
+  if (isProjectionBundlePurpose(action.purpose)) {
     const receipt = inspectPrimaryProjectionReceipt(action, rootPath);
     if (!receipt.ok) return receipt;
   }
@@ -2566,7 +2689,7 @@ export async function removeExactManagedRuntimeBundleWithLock(
   options = {},
 ) {
   const { homeRoot = homedir() } = options;
-  if (action?.purpose !== PRIMARY_PROJECTION_BUNDLE_PURPOSE) {
+  if (!isProjectionBundlePurpose(action?.purpose)) {
     return removeExactManagedRuntimeBundle(action, options);
   }
   const packageName = GLOBAL_REMOVAL_POLICY.projectionPackageStore.packageName;
@@ -2592,7 +2715,16 @@ export async function removeExactManagedRuntimeBundleWithLock(
   try {
     return await withProjectionDigestLock(
       layout,
-      () => removeExactManagedRuntimeBundle(action, options),
+      async () => {
+        if (options.checkReferences) {
+          const host = currentGlobalPackageReferences(action.path);
+          const project = await joinedProjectPackageReferences(action.path, { homeDir: homeRoot });
+          if (host.length + project.length > 0) {
+            return { success: false, preserved: true, references: { host, project } };
+          }
+        }
+        return removeExactManagedRuntimeBundle(action, options);
+      },
       { homeRoot },
     );
   } catch (error) {
@@ -2700,7 +2832,8 @@ async function main() {
       a.kind === "revert-json-fragments"
     ) {
       if (!existsSync(a.path)) continue;
-      const jsonOwnership = a.kind === "revert-json-fragments" && a.manifestScope
+      const configurationOwnership = a.manifestScope && (a.kind === "revert-json-fragments" ||
+        a.primaryProjectionReferenceCleanup === true)
         ? openRecorder({ scope: a.manifestScope, repoRoot, requireExistingValidManifest: true }) : null;
       const result = a.kind === "strip-mcp"
         ? removeManagedMcpFragmentFromFile(a)
@@ -2711,9 +2844,9 @@ async function main() {
           : stripManagedSettingsFile(a);
       const { success, stripped, backupPath } = result;
       if (success) {
-        if (jsonOwnership) {
-          jsonOwnership.forget(a.path, a.purpose);
-          const flushed = await jsonOwnership.flush();
+        if (configurationOwnership) {
+          configurationOwnership.forget(a.path, a.purpose);
+          const flushed = await configurationOwnership.flush();
           if (!flushed.ok) {
             hadFailure = true;
             recordPrimaryReferenceFailure(a, { success: false, reason: flushed.error });
@@ -2745,14 +2878,9 @@ async function main() {
         }
       }
     } else if (a.kind === "remove-bundle") {
-      if (a.purpose === PRIMARY_PROJECTION_BUNDLE_PURPOSE) {
-        const references = await joinedProjectPackageReferences(a.path);
-        if (references.length > 0) {
-          console.log(`${C.yellow}Shared execution package preserved: ${references.length} enrolled project configuration(s) still use it. ${a.path}${C.reset}`);
-          continue;
-        }
-      }
-      const result = a.purpose === PRIMARY_PROJECTION_BUNDLE_PURPOSE &&
+      const bundleOwnership = isProjectionBundlePurpose(a.purpose) && a.manifestScope === "global"
+        ? openRecorder({ scope: "global", requireExistingValidManifest: true }) : null;
+      const result = isProjectionBundlePurpose(a.purpose) &&
           primaryProjectionReferenceCleanupFailures.length > 0
         ? {
             success: false,
@@ -2763,11 +2891,25 @@ async function main() {
             a.purpose === DURABLE_MCP_BUNDLE_PURPOSE && mcpCleanupFailed
           )
           ? { success: false, preserved: true, reason: "mcp_cleanup_failed" }
-          : a.purpose === PRIMARY_PROJECTION_BUNDLE_PURPOSE
-            ? await removeExactManagedRuntimeBundleWithLock(a)
+          : isProjectionBundlePurpose(a.purpose)
+            ? await removeExactManagedRuntimeBundleWithLock(a, { checkReferences: true })
             : removeExactManagedRuntimeBundle(a);
       if (result.success) {
         if (!result.missing) removedCount += 1;
+        if (bundleOwnership) {
+          bundleOwnership.forget(a.path, a.purpose);
+          for (const proof of a.proofFiles) {
+            bundleOwnership.forget(proof.path, `${a.purpose}:${proof.role}`);
+          }
+          const flushed = await bundleOwnership.flush();
+          if (!flushed.ok) {
+            hadFailure = true;
+            console.error(`${C.yellow}${t.writeFailed(a.path, flushed.error)}${C.reset}`);
+          }
+        }
+      } else if (result.references) {
+        const { host, project } = result.references;
+        console.log(`${C.yellow}Shared execution package preserved: ${host.length} global and ${project.length} enrolled project configuration(s) still use it. ${a.path}${C.reset}`);
       } else {
         hadFailure = true;
         const message = result.reason?.startsWith("projection_reference_cleanup_failed:")
