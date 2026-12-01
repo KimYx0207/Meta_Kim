@@ -24,14 +24,14 @@ jobs:
       actions: read
     steps:
       - name: Check out reviewed maintenance code
-        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.sha }}
           path: maintenance
           fetch-depth: 0
           persist-credentials: false
       - name: Check out the unchanged product source
-        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: 185597ba7ee658fa8eb33b7c93152fc437c05818
           path: source
