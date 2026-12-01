@@ -1049,6 +1049,45 @@ function verifyUnrestorableDriftedBundleIsForgottenAndKept() {
   }
 }
 
+function durableOwnerRecordPath(storeBase, layout) {
+  const runtimeRoot = path.join(storeBase, ".meta-kim", "runtime");
+  return path.join(
+    runtimeRoot,
+    ".meta-kim-bundle-owners",
+    `${path.relative(runtimeRoot, layout.bundleDir)}.json`,
+  );
+}
+
+function verifyStaleOwnerRecordDoesNotClaimARecreatedBundle() {
+  const testRoot = mkdtempSync(path.join(os.tmpdir(), "meta-kim-runtime-stale-owner-"));
+  try {
+    const candidate = preparePackedCandidate(testRoot);
+    const sharedBase = path.join(testRoot, "shared-profiles");
+    const homeOne = sharedStoreHomeRuntime(testRoot, "home-one", sharedBase, "one");
+    const homeTwo = sharedStoreHomeRuntime(testRoot, "home-two", sharedBase, "two");
+    const { layout: installedByTwo } = syncPackedVersion(candidate, homeTwo, sharedBase, null);
+    const recordPath = durableOwnerRecordPath(sharedBase, installedByTwo);
+    const staleRecord = readFileSync(recordPath);
+    // The directory is removed by hand, and another HOME running an installer
+    // that writes no owner record creates it again. The second HOME's record
+    // and manifest entry outlive the directory they described.
+    rmSync(installedByTwo.bundleDir, { recursive: true, force: true });
+    const { layout: usedByOne } = syncPackedVersion(candidate, homeOne, sharedBase, null);
+    assert.equal(usedByOne.bundleDir, installedByTwo.bundleDir);
+    writeFileSync(recordPath, staleRecord);
+    syncPackedVersion(candidate, homeTwo, sharedBase, 1);
+    const { output } = syncPackedVersion(candidate, homeTwo, sharedBase, 2);
+    assert.ok(
+      existsSync(usedByOne.cliPath),
+      `a directory created again after this HOME's record was written must stay installed\n${output}`,
+    );
+    assert.match(output, /it is not the directory this HOME installed/u);
+    assert.doesNotMatch(output, /Removed \d+ superseded/u);
+  } finally {
+    rmSync(testRoot, { recursive: true, force: true });
+  }
+}
+
 function verifyFileAddedAfterFinalCheckSurvivesRetirement() {
   const testRoot = mkdtempSync(path.join(os.tmpdir(), "meta-kim-runtime-retire-late-file-"));
   try {
@@ -1289,4 +1328,10 @@ test(
   "a staged bundle that cannot be moved back after a failed retirement is reported with its location",
   SERIAL_TEST_OPTIONS,
   verifyRollbackRestoreFailureIsReported,
+);
+
+test(
+  "an owner record does not claim a bundle directory that was removed and created again",
+  SERIAL_TEST_OPTIONS,
+  verifyStaleOwnerRecordDoesNotClaimARecreatedBundle,
 );

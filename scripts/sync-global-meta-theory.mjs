@@ -805,18 +805,57 @@ function durableMcpBundleOwnerRecordPath(runtimeRoot, bundleDir) {
   );
 }
 
-function durableMcpBundleOwnerRecordContent(bundleDir) {
+// The record also pins the identity of the directory it was written for:
+// device, inode and creation time. A directory that was removed and created
+// again at the same path, for example by another HOME whose installer writes
+// no owner record, has a different identity, so the stale record no longer
+// claims it. A file system that reports no inode or creation time cannot pin
+// the directory; its record holds no identity and the bundle is never retired.
+async function durableMcpBundleDirectoryIdentity(directoryPath) {
+  const stat = await fs.lstat(directoryPath, { bigint: true });
+  if (!stat.isDirectory() || stat.ino === 0n || stat.birthtimeNs <= 0n) return null;
+  return {
+    dev: String(stat.dev),
+    ino: String(stat.ino),
+    birthtimeNs: String(stat.birthtimeNs),
+  };
+}
+
+function durableMcpBundleOwnerRecordContent(bundleDir, directoryIdentity) {
   return `${JSON.stringify({
-    schemaVersion: 1,
+    schemaVersion: 2,
     bundleDir: path.resolve(bundleDir),
     installManifest: path.resolve(manifestPathFor("global")),
+    directoryIdentity,
   }, null, 2)}\n`;
+}
+
+// Parses a record and returns it only when it names this bundle and this
+// HOME's install manifest.
+function parseOwnDurableMcpBundleOwnerRecord(raw, bundleDir) {
+  let record;
+  try {
+    record = JSON.parse(raw);
+  } catch {
+    return null;
+  }
+  if (
+    record?.schemaVersion !== 2 ||
+    typeof record.bundleDir !== "string" ||
+    typeof record.installManifest !== "string" ||
+    packagePathKey(record.bundleDir) !== packagePathKey(path.resolve(bundleDir)) ||
+    packagePathKey(record.installManifest) !== packagePathKey(path.resolve(manifestPathFor("global")))
+  ) return null;
+  return record;
 }
 
 async function writeDurableMcpBundleOwnerRecord(layout) {
   await writeUtf8FileAtomic(
     durableMcpBundleOwnerRecordPath(layout.runtimeRoot, layout.bundleDir),
-    durableMcpBundleOwnerRecordContent(layout.bundleDir),
+    durableMcpBundleOwnerRecordContent(
+      layout.bundleDir,
+      await durableMcpBundleDirectoryIdentity(layout.bundleDir),
+    ),
     "durable-mcp-bundle-owner",
   );
 }
@@ -3522,10 +3561,27 @@ async function durableMcpBundleOwnerBlocker(entry, runtimeRoot) {
       ? "no owner record in the runtime store shows that this HOME installed it"
       : "its owner record in the runtime store could not be read";
   }
-  if (raw !== durableMcpBundleOwnerRecordContent(entry.path)) {
+  const record = parseOwnDurableMcpBundleOwnerRecord(raw, entry.path);
+  if (!record) {
     return "its owner record in the runtime store names another installation";
   }
-  return null;
+  if (!record.directoryIdentity) {
+    return "this file system cannot confirm that it is the directory this HOME installed";
+  }
+  return (await durableMcpBundleDirectoryIdentityMatches(entry.path, record))
+    ? null
+    : "it is not the directory this HOME installed (it was removed and created again)";
+}
+
+async function durableMcpBundleDirectoryIdentityMatches(directoryPath, record) {
+  const current = await durableMcpBundleDirectoryIdentity(directoryPath).catch(() => null);
+  const recorded = record?.directoryIdentity;
+  return Boolean(
+    current && recorded &&
+    current.dev === recorded.dev &&
+    current.ino === recorded.ino &&
+    current.birthtimeNs === recorded.birthtimeNs,
+  );
 }
 
 async function removeDurableMcpBundleOwnerRecord(runtimeRoot, bundleDir) {
@@ -3533,7 +3589,7 @@ async function removeDurableMcpBundleOwnerRecord(runtimeRoot, bundleDir) {
   const raw = await fs.readFile(recordPath, "utf8").catch(() => null);
   // Another HOME may have installed the same version after the removal; its
   // record is left alone.
-  if (raw !== durableMcpBundleOwnerRecordContent(bundleDir)) return;
+  if (raw === null || !parseOwnDurableMcpBundleOwnerRecord(raw, bundleDir)) return;
   await fs.rm(recordPath, { force: true }).catch(() => {});
 }
 
@@ -3797,7 +3853,15 @@ async function retireSupersededDurableMcpBundles(plan) {
       // Another process may have changed the bundle between the closure check
       // and the rename. Ownership is only forgotten for the exact recorded
       // bytes; anything else goes back in place with its manifest records.
-      if (!durableMcpBundleMatchesRecord(stagedPath, entry)) {
+      const ownerRecord = parseOwnDurableMcpBundleOwnerRecord(
+        await fs.readFile(durableMcpBundleOwnerRecordPath(currentLayout.runtimeRoot, entry.path), "utf8")
+          .catch(() => ""),
+        entry.path,
+      );
+      if (
+        !durableMcpBundleMatchesRecord(stagedPath, entry) ||
+        !(await durableMcpBundleDirectoryIdentityMatches(stagedPath, ownerRecord))
+      ) {
         const restored = await (
           injectedRetirementFailure("retire_restore")
             ? Promise.reject(new Error("Injected durable MCP retire_restore failure."))
