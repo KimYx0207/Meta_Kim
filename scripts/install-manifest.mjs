@@ -771,6 +771,15 @@ export function fileIntegritySync(filePath) {
  * bytes, and symlink targets. Symlinks are recorded but never followed.
  */
 export function directoryClosureSync(directoryPath) {
+  const closure = directoryClosureEntriesSync(directoryPath);
+  return closure ? { entryCount: closure.entryCount, sha256: closure.sha256 } : null;
+}
+
+/**
+ * Same closure as directoryClosureSync, with the entry list it was hashed
+ * from, so a caller can act on exactly the entries a digest covers.
+ */
+export function directoryClosureEntriesSync(directoryPath) {
   try {
     if (!lstatSync(directoryPath).isDirectory()) return null;
     const entries = [];
@@ -809,6 +818,7 @@ export function directoryClosureSync(directoryPath) {
     if (walk(directoryPath) === false) return null;
     const payload = JSON.stringify(entries);
     return {
+      entries,
       entryCount: entries.length,
       sha256: createHash("sha256").update(payload).digest("hex"),
     };

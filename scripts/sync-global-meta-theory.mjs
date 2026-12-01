@@ -45,6 +45,7 @@ import {
 } from "./codex-config-merge.mjs";
 import {
   CATEGORIES,
+  directoryClosureEntriesSync,
   directoryClosureSync,
   manifestPathFor,
   openRecorder,
@@ -3594,6 +3595,54 @@ async function readClaudeMcpConfigsSharingStore(plan, manifest) {
   return configs;
 }
 
+// Removes exactly the entries of a verified directory closure instead of the
+// whole tree. Each file and link is compared with its closure entry right
+// before it is unlinked, and directories are removed only once empty, so
+// anything added after the final closure check stays where it was written.
+// Returns whether the directory itself is gone.
+async function removeVerifiedDirectoryClosure(directoryPath, closureEntries) {
+  const absolute = (entry) => path.join(directoryPath, ...entry.path.split("/"));
+  const missing = (error) => error?.code === "ENOENT";
+  for (const entry of closureEntries.filter((item) => item.kind !== "dir")) {
+    const target = absolute(entry);
+    let stat;
+    try {
+      stat = await fs.lstat(target);
+    } catch (error) {
+      if (missing(error)) continue;
+      throw error;
+    }
+    if (entry.kind === "file") {
+      if (!stat.isFile()) continue;
+      const bytes = await fs.readFile(target);
+      if (bytes.length !== entry.size || sha256Text(bytes) !== entry.sha256) continue;
+    } else if (!stat.isSymbolicLink() || (await fs.readlink(target)) !== entry.target) {
+      continue;
+    }
+    await fs.unlink(target).catch((error) => {
+      if (!missing(error)) throw error;
+    });
+  }
+  const directories = closureEntries
+    .filter((item) => item.kind === "dir")
+    .map((item) => item.path)
+    .sort((left, right) => right.split("/").length - left.split("/").length);
+  const removeIfEmpty = async (target) => {
+    try {
+      await fs.rmdir(target);
+      return true;
+    } catch (error) {
+      if (missing(error)) return true;
+      if (["ENOTEMPTY", "EEXIST"].includes(error?.code)) return false;
+      throw error;
+    }
+  };
+  for (const relativePath of directories) {
+    await removeIfEmpty(path.join(directoryPath, ...relativePath.split("/")));
+  }
+  return removeIfEmpty(directoryPath);
+}
+
 async function retireSupersededDurableMcpBundles(plan) {
   if (!plan?.identity || !plan?.packageManifest) return;
   const runtimeBaseDir = path.resolve(path.dirname(runtimeHomes.claude.dir));
@@ -3734,7 +3783,12 @@ async function retireSupersededDurableMcpBundles(plan) {
         "utf8",
       );
     }
-    if (!durableMcpBundleMatchesRecord(stagedPath, entry)) {
+    const finalClosure = directoryClosureEntriesSync(stagedPath);
+    if (
+      !finalClosure ||
+      finalClosure.sha256 !== entry.directoryClosureSha256 ||
+      finalClosure.entryCount !== entry.directoryClosureEntryCount
+    ) {
       // The manifest no longer claims it, so the changed directory is kept as
       // unknown content rather than deleted.
       await renameDirectoryWithRetry(stagedPath, entry.path).catch(() => {});
@@ -3743,16 +3797,31 @@ async function retireSupersededDurableMcpBundles(plan) {
       preserved.push(`${path.basename(entry.path)} (its contents changed while it was being retired; kept at ${keptAt}${manualNote})`);
       continue;
     }
-    retired.push(path.basename(entry.path));
-    const deleted = await fs.rm(stagedPath, { recursive: true, force: true }).then(() => true, (error) => {
+    if (process.env.META_KIM_TEST_CONCURRENT_DURABLE_MCP_EDIT === "during_retire_delete") {
+      await fs.writeFile(
+        path.join(stagedPath, "user-concurrent-runtime-file.txt"),
+        "preserve concurrent bundle edit\n",
+        "utf8",
+      );
+    }
+    const deleted = await removeVerifiedDirectoryClosure(stagedPath, finalClosure.entries).catch((error) => {
       console.warn(
         `${C.yellow}⚠${C.reset} ${C.dim}Retired durable MCP bundle could not be deleted; remove it manually: ${stagedPath} (${error?.message ?? error})${C.reset}`,
       );
-      return false;
+      return null;
     });
+    if (deleted === null) continue;
+    await removeDurableMcpBundleOwnerRecord(currentLayout.runtimeRoot, entry.path);
     if (deleted) {
-      await removeDurableMcpBundleOwnerRecord(currentLayout.runtimeRoot, entry.path);
+      retired.push(path.basename(entry.path));
+      continue;
     }
+    // Only files added after the final check remain. They go back to the path
+    // they were written for, as content the installer does not own.
+    await renameDirectoryWithRetry(stagedPath, entry.path).catch(() => {});
+    const keptAt = (await pathExists(entry.path)) ? entry.path : stagedPath;
+    const manualNote = keptAt === stagedPath ? `; move them back to ${entry.path} manually` : "";
+    preserved.push(`${path.basename(entry.path)} (its recorded files were removed; files added while it was being retired were kept at ${keptAt}${manualNote})`);
   }
   if (retired.length > 0) {
     console.log(

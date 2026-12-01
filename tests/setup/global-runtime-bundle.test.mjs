@@ -1049,6 +1049,46 @@ function verifyUnrestorableDriftedBundleIsForgottenAndKept() {
   }
 }
 
+function verifyFileAddedAfterFinalCheckSurvivesRetirement() {
+  const testRoot = mkdtempSync(path.join(os.tmpdir(), "meta-kim-runtime-retire-late-file-"));
+  try {
+    const candidate = preparePackedCandidate(testRoot);
+    const runtime = isolatedRuntime(testRoot, "runtime-home");
+    const { layout: first } = syncPackedVersion(candidate, runtime, runtime.userHome, null);
+    const { layout: second } = syncPackedVersion(candidate, runtime, runtime.userHome, 1);
+    // The hook adds a file after the last closure check, while the staged
+    // bundle is being deleted.
+    const { layout: third, output } = syncPackedVersion(candidate, runtime, runtime.userHome, 2, {
+      META_KIM_TEST_CONCURRENT_DURABLE_MCP_EDIT: "during_retire_delete",
+    });
+    const userFile = path.join(first.bundleDir, "user-concurrent-runtime-file.txt");
+    assert.equal(
+      existsSync(userFile) && readFileSync(userFile, "utf8"),
+      "preserve concurrent bundle edit\n",
+      `a file added after the final closure check must survive at the bundle path\n${output}`,
+    );
+    assert.deepEqual(
+      readdirSync(first.bundleDir),
+      ["user-concurrent-runtime-file.txt"],
+      "only the recorded bundle entries are removed",
+    );
+    assert.deepEqual(
+      readdirSync(path.dirname(first.bundleDir)).sort(),
+      [first, second, third].map((layout) => path.basename(layout.bundleDir)).sort(),
+      "no staged retirement directory is left behind",
+    );
+    assert.deepEqual(
+      durableBundleLedger(runtime),
+      expectedDurableBundleLedger(runtime, [second, third]),
+      "the manifest no longer claims the retired bundle",
+    );
+    assert.match(output, /files added while it was being retired were kept at /u);
+    assert.doesNotMatch(output, /Removed \d+ superseded/u);
+  } finally {
+    rmSync(testRoot, { recursive: true, force: true });
+  }
+}
+
 function sharedStoreHomeRuntime(testRoot, homeLabel, sharedBase, profileName) {
   const userHome = path.join(testRoot, homeLabel);
   const claudeHome = path.join(sharedBase, profileName);
@@ -1160,4 +1200,10 @@ test(
   "a store shared by several HOMEs keeps bundles that another HOME installed",
   SERIAL_TEST_OPTIONS,
   verifyStoreSharedAcrossHomesKeepsBundlesOtherHomesInstalled,
+);
+
+test(
+  "a file added after the final closure check survives the removal of a retired bundle",
+  SERIAL_TEST_OPTIONS,
+  verifyFileAddedAfterFinalCheckSurvivesRetirement,
 );
