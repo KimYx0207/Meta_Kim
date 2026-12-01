@@ -1049,6 +1049,59 @@ function verifyUnrestorableDriftedBundleIsForgottenAndKept() {
   }
 }
 
+function sharedStoreHomeRuntime(testRoot, homeLabel, sharedBase, profileName) {
+  const userHome = path.join(testRoot, homeLabel);
+  const claudeHome = path.join(sharedBase, profileName);
+  mkdirSync(userHome, { recursive: true });
+  mkdirSync(claudeHome, { recursive: true });
+  const env = {
+    ...process.env,
+    HOME: userHome,
+    USERPROFILE: userHome,
+    CLAUDE_CONFIG_DIR: claudeHome,
+    META_KIM_CLAUDE_HOME: claudeHome,
+  };
+  delete env.META_KIM_CLAUDE_USER_CONFIG;
+  return {
+    claudeConfig: path.join(claudeHome, ".claude.json"),
+    claudeHome,
+    userHome,
+    env,
+  };
+}
+
+function verifyStoreSharedAcrossHomesKeepsBundlesOtherHomesInstalled() {
+  const testRoot = mkdtempSync(path.join(os.tmpdir(), "meta-kim-runtime-shared-homes-"));
+  try {
+    const candidate = preparePackedCandidate(testRoot);
+    // Two HOMEs point their Claude profiles into one directory, so they share
+    // one durable runtime store while each keeps its own install manifest.
+    const sharedBase = path.join(testRoot, "shared-profiles");
+    const homeOne = sharedStoreHomeRuntime(testRoot, "home-one", sharedBase, "one");
+    const homeTwo = sharedStoreHomeRuntime(testRoot, "home-two", sharedBase, "two");
+    const { layout: staleInTwo } = syncPackedVersion(candidate, homeTwo, sharedBase, null);
+    // The bundle directory is removed by hand, so the record in the second
+    // HOME's manifest now outlives the directory it described.
+    rmSync(staleInTwo.bundleDir, { recursive: true, force: true });
+    const { layout: usedByOne } = syncPackedVersion(candidate, homeOne, sharedBase, null);
+    assert.equal(usedByOne.bundleDir, staleInTwo.bundleDir);
+    syncPackedVersion(candidate, homeTwo, sharedBase, 1);
+    const { output } = syncPackedVersion(candidate, homeTwo, sharedBase, 2);
+    assert.ok(
+      existsSync(usedByOne.cliPath),
+      `a bundle another HOME installed and launches must stay installed\n${output}`,
+    );
+    assert.deepEqual(
+      JSON.parse(readFileSync(homeOne.claudeConfig, "utf8")).mcpServers["meta-kim-runtime"],
+      usedByOne.definition,
+    );
+    assert.match(output, /Kept superseded durable MCP bundle\(s\)/u);
+    assert.doesNotMatch(output, /Removed \d+ superseded/u);
+  } finally {
+    rmSync(testRoot, { recursive: true, force: true });
+  }
+}
+
 test(
   "packed sync materializes an idempotent source-independent durable MCP bundle",
   SERIAL_TEST_OPTIONS,
@@ -1101,4 +1154,10 @@ test(
   "a drifted bundle that cannot be moved back is dropped from the manifest and kept in place",
   SERIAL_TEST_OPTIONS,
   verifyUnrestorableDriftedBundleIsForgottenAndKept,
+);
+
+test(
+  "a store shared by several HOMEs keeps bundles that another HOME installed",
+  SERIAL_TEST_OPTIONS,
+  verifyStoreSharedAcrossHomesKeepsBundlesOtherHomesInstalled,
 );

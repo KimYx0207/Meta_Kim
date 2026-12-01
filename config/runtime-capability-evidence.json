@@ -1462,7 +1462,7 @@
         { "path": "scripts/meta-kim-sync-config.mjs", "digestKind": "sha256", "sha256": "0f2ec6217fa53b509dc471791613a5fb6fc110f7066f618643769d10c14c27ef" },
         { "path": "scripts/native-runtime-projection.mjs", "digestKind": "sha256", "sha256": "4ca0499a542ef447eaf536ba44949f46093984d7dd6ba0e0bcba90c6353176dd" },
         { "path": "scripts/sync-runtimes.mjs", "digestKind": "sha256", "sha256": "09ecdba4fb33efd5274430c6963f2f5391c0a2187344de943706358c1a2fd0f0" },
-        { "path": "scripts/sync-global-meta-theory.mjs", "digestKind": "sha256", "sha256": "b8b4e38c91f69194b24e5bd0bddd5d5e789db8f4b3f66eea6ab4c79eaae90bdf" },
+        { "path": "scripts/sync-global-meta-theory.mjs", "digestKind": "sha256", "sha256": "8a8133e93289694e1dedc3c21bd2cd892211ce2edbee836487c4e8b39b90661e" },
         { "path": "canonical/runtime-assets/shared/hooks/native-runtime-adapter.mjs", "digestKind": "sha256", "sha256": "d2ba0b6af1f872cf8a0baaa4a4e0cee10d5ca3fffe359705dc25a926a0f28750" }
       ],
       "summary": "Canonical projections and existing install/update/check/uninstall wiring include native schema adapters and exact JSON mutation ownership.",
@@ -1599,7 +1599,7 @@
         { "path": "scripts/meta-kim-sync-config.mjs", "digestKind": "sha256", "sha256": "0f2ec6217fa53b509dc471791613a5fb6fc110f7066f618643769d10c14c27ef" },
         { "path": "scripts/native-runtime-projection.mjs", "digestKind": "sha256", "sha256": "4ca0499a542ef447eaf536ba44949f46093984d7dd6ba0e0bcba90c6353176dd" },
         { "path": "scripts/sync-runtimes.mjs", "digestKind": "sha256", "sha256": "09ecdba4fb33efd5274430c6963f2f5391c0a2187344de943706358c1a2fd0f0" },
-        { "path": "scripts/sync-global-meta-theory.mjs", "digestKind": "sha256", "sha256": "b8b4e38c91f69194b24e5bd0bddd5d5e789db8f4b3f66eea6ab4c79eaae90bdf" },
+        { "path": "scripts/sync-global-meta-theory.mjs", "digestKind": "sha256", "sha256": "8a8133e93289694e1dedc3c21bd2cd892211ce2edbee836487c4e8b39b90661e" },
         { "path": "canonical/runtime-assets/shared/hooks/native-runtime-adapter.mjs", "digestKind": "sha256", "sha256": "d2ba0b6af1f872cf8a0baaa4a4e0cee10d5ca3fffe359705dc25a926a0f28750" }
       ],
       "summary": "Canonical projections and existing install/update/check/uninstall wiring include native schema adapters and exact JSON mutation ownership.",

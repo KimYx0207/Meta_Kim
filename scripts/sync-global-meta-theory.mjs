@@ -788,6 +788,38 @@ async function liveBundleMatchesCandidate(layout, identity, sourcePackageSha256)
   return current === candidateLockContent(identity, sourcePackageSha256);
 }
 
+// A durable bundle store can be shared by several HOMEs when their Claude
+// profiles live in one directory. Each install manifest only sees its own HOME,
+// so a record in one manifest cannot prove that the directory on disk is the
+// same instance that HOME installed. The HOME that creates a bundle directory
+// therefore leaves an owner record in the store itself, outside the bundle
+// closure, and only that HOME may later retire the bundle.
+const DURABLE_MCP_BUNDLE_OWNER_DIR = ".meta-kim-bundle-owners";
+
+function durableMcpBundleOwnerRecordPath(runtimeRoot, bundleDir) {
+  return path.join(
+    runtimeRoot,
+    DURABLE_MCP_BUNDLE_OWNER_DIR,
+    `${path.relative(runtimeRoot, bundleDir)}.json`,
+  );
+}
+
+function durableMcpBundleOwnerRecordContent(bundleDir) {
+  return `${JSON.stringify({
+    schemaVersion: 1,
+    bundleDir: path.resolve(bundleDir),
+    installManifest: path.resolve(manifestPathFor("global")),
+  }, null, 2)}\n`;
+}
+
+async function writeDurableMcpBundleOwnerRecord(layout) {
+  await writeUtf8FileAtomic(
+    durableMcpBundleOwnerRecordPath(layout.runtimeRoot, layout.bundleDir),
+    durableMcpBundleOwnerRecordContent(layout.bundleDir),
+    "durable-mcp-bundle-owner",
+  );
+}
+
 function recordDurableMcpBundle(layout) {
   recordSafe((rec) => rec.recordDir(layout.bundleDir, {
     source: "sync-global-meta-theory",
@@ -1020,6 +1052,7 @@ async function materializeDurableMcpRuntime(plan) {
       throw new Error("Injected durable MCP post_rename_verify failure.");
     }
     await verifyDurableMcpLayout(layout, identity, sourcePackageSha256);
+    await writeDurableMcpBundleOwnerRecord(layout);
   } catch (error) {
     const rollbackErrors = [];
     if (promoted && await pathExists(layout.bundleDir)) {
@@ -3475,10 +3508,40 @@ function durableMcpBundleMatchesRecord(directoryPath, entry) {
     closure.entryCount === entry.directoryClosureEntryCount;
 }
 
+// Only the HOME named by the store-level owner record may retire a bundle.
+// A missing, unreadable or foreign record means another HOME may have
+// installed the directory and may still launch it, so the bundle stays.
+async function durableMcpBundleOwnerBlocker(entry, runtimeRoot) {
+  const recordPath = durableMcpBundleOwnerRecordPath(runtimeRoot, entry.path);
+  let raw;
+  try {
+    raw = await fs.readFile(recordPath, "utf8");
+  } catch (error) {
+    return error?.code === "ENOENT"
+      ? "no owner record in the runtime store shows that this HOME installed it"
+      : "its owner record in the runtime store could not be read";
+  }
+  if (raw !== durableMcpBundleOwnerRecordContent(entry.path)) {
+    return "its owner record in the runtime store names another installation";
+  }
+  return null;
+}
+
+async function removeDurableMcpBundleOwnerRecord(runtimeRoot, bundleDir) {
+  const recordPath = durableMcpBundleOwnerRecordPath(runtimeRoot, bundleDir);
+  const raw = await fs.readFile(recordPath, "utf8").catch(() => null);
+  // Another HOME may have installed the same version after the removal; its
+  // record is left alone.
+  if (raw !== durableMcpBundleOwnerRecordContent(bundleDir)) return;
+  await fs.rm(recordPath, { force: true }).catch(() => {});
+}
+
 async function supersededDurableMcpBundleBlocker(entry, { runtimeBaseDir, runtimeRoot, claudeConfigs }) {
   if (claudeConfigs.some((config) => jsonMentionsPathWithin(config, entry.path))) {
     return "the Claude MCP configuration still refers to it";
   }
+  const ownerBlocker = await durableMcpBundleOwnerBlocker(entry, runtimeRoot);
+  if (ownerBlocker) return ownerBlocker;
   try {
     if (
       !(await directoryChainHasNoLinks(runtimeBaseDir, entry.path)) ||
@@ -3681,11 +3744,15 @@ async function retireSupersededDurableMcpBundles(plan) {
       continue;
     }
     retired.push(path.basename(entry.path));
-    await fs.rm(stagedPath, { recursive: true, force: true }).catch((error) => {
+    const deleted = await fs.rm(stagedPath, { recursive: true, force: true }).then(() => true, (error) => {
       console.warn(
         `${C.yellow}⚠${C.reset} ${C.dim}Retired durable MCP bundle could not be deleted; remove it manually: ${stagedPath} (${error?.message ?? error})${C.reset}`,
       );
+      return false;
     });
+    if (deleted) {
+      await removeDurableMcpBundleOwnerRecord(currentLayout.runtimeRoot, entry.path);
+    }
   }
   if (retired.length > 0) {
     console.log(
