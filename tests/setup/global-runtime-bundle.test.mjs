@@ -1125,6 +1125,32 @@ function verifyUninstallRemovesOwnOwnerRecordsOnly() {
   }
 }
 
+function verifyRetirementDoesNotFollowASwappedDirectoryLink() {
+  const testRoot = mkdtempSync(path.join(os.tmpdir(), "meta-kim-runtime-retire-link-"));
+  try {
+    const candidate = preparePackedCandidate(testRoot);
+    const runtime = isolatedRuntime(testRoot, "runtime-home");
+    const { layout: first } = syncPackedVersion(candidate, runtime, runtime.userHome, null);
+    syncPackedVersion(candidate, runtime, runtime.userHome, 1);
+    const expectedManifest = readFileSync(first.packageManifestPath);
+    const { output } = syncPackedVersion(candidate, runtime, runtime.userHome, 2, {
+      META_KIM_TEST_CONCURRENT_DURABLE_MCP_EDIT: "swap_retire_subdir",
+    });
+    const outside = path.join(path.dirname(first.bundleDir), ".meta-kim-test-swapped-outside");
+    const outsideManifest = path.join(
+      outside,
+      path.relative(path.join(first.bundleDir, "node_modules"), first.packageManifestPath),
+    );
+    assert.ok(
+      existsSync(outsideManifest) && readFileSync(outsideManifest).equals(expectedManifest),
+      `a byte-identical file reached through a swapped directory link must not be deleted\n${output}`,
+    );
+    assert.doesNotMatch(output, /Removed \d+ superseded/u);
+  } finally {
+    rmSync(testRoot, { recursive: true, force: true });
+  }
+}
+
 function verifyFileAddedAfterFinalCheckSurvivesRetirement() {
   const testRoot = mkdtempSync(path.join(os.tmpdir(), "meta-kim-runtime-retire-late-file-"));
   try {
@@ -1378,4 +1404,11 @@ test(
   "uninstall removes the durable MCP owner records this HOME wrote and keeps foreign ones",
   SERIAL_TEST_OPTIONS,
   verifyUninstallRemovesOwnOwnerRecordsOnly,
+);
+
+
+test(
+  "retirement does not follow a recorded directory that was swapped for a link",
+  SERIAL_TEST_OPTIONS,
+  verifyRetirementDoesNotFollowASwappedDirectoryLink,
 );

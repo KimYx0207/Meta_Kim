@@ -3664,11 +3664,25 @@ function injectedRetirementFailure(point) {
 async function removeVerifiedDirectoryClosure(directoryPath, closureEntries) {
   const absolute = (entry) => path.join(directoryPath, ...entry.path.split("/"));
   const missing = (error) => error?.code === "ENOENT";
+  // Every level from the staged root down to the parent of a target must
+  // still be a plain directory, so a recorded directory that was swapped for
+  // a link never leads the removal outside the staged bundle.
+  const parentsArePlainDirectories = async (relativePath) => {
+    const segments = relativePath.split("/").slice(0, -1);
+    let cursor = directoryPath;
+    for (const segment of [null, ...segments]) {
+      if (segment) cursor = path.join(cursor, segment);
+      const stat = await fs.lstat(cursor).catch(() => null);
+      if (!stat || stat.isSymbolicLink() || !stat.isDirectory()) return false;
+    }
+    return true;
+  };
   if (injectedRetirementFailure("retire_delete")) {
     throw new Error("Injected durable MCP retire_delete failure.");
   }
   for (const entry of closureEntries.filter((item) => item.kind !== "dir")) {
     const target = absolute(entry);
+    if (!(await parentsArePlainDirectories(entry.path))) continue;
     let stat;
     try {
       stat = await fs.lstat(target);
@@ -3702,7 +3716,11 @@ async function removeVerifiedDirectoryClosure(directoryPath, closureEntries) {
     }
   };
   for (const relativePath of directories) {
-    await removeIfEmpty(path.join(directoryPath, ...relativePath.split("/")));
+    const target = path.join(directoryPath, ...relativePath.split("/"));
+    const stat = await fs.lstat(target).catch(() => null);
+    if (!stat || stat.isSymbolicLink() || !stat.isDirectory()) continue;
+    if (!(await parentsArePlainDirectories(relativePath))) continue;
+    await removeIfEmpty(target);
   }
   return removeIfEmpty(directoryPath);
 }
@@ -3923,6 +3941,13 @@ async function retireSupersededDurableMcpBundles(plan) {
         "preserve concurrent bundle edit\n",
         "utf8",
       );
+    }
+    if (process.env.META_KIM_TEST_CONCURRENT_DURABLE_MCP_EDIT === "swap_retire_subdir") {
+      // A recorded directory is replaced by a link to a byte-identical copy
+      // outside the staged bundle.
+      const outside = path.join(bundleParent, ".meta-kim-test-swapped-outside");
+      await fs.rename(path.join(stagedPath, "node_modules"), outside);
+      await fs.symlink(outside, path.join(stagedPath, "node_modules"), "dir");
     }
     let deleteError = null;
     const deleted = await removeVerifiedDirectoryClosure(stagedPath, finalClosure.entries).catch((error) => {
