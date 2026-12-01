@@ -1199,6 +1199,15 @@ function verifyBundleThatCannotBeDeletedIsReportedAsKept() {
     const { layout: first } = syncPackedVersion(candidate, runtime, runtime.userHome, null);
     const { layout: second } = syncPackedVersion(candidate, runtime, runtime.userHome, 1);
     const firstFingerprint = treeFingerprint(first.bundleDir);
+    const recordTimes = () => Object.fromEntries(
+      JSON.parse(readFileSync(path.join(runtime.userHome, ".meta-kim", "install-manifest.json"), "utf8"))
+        .entries
+        .filter((entry) =>
+          String(entry.purpose ?? "").startsWith("claude-global-mcp-runtime-bundle") &&
+          (entry.path === first.bundleDir || entry.path.startsWith(`${first.bundleDir}${path.sep}`)))
+        .map((entry) => [`${entry.purpose} ${entry.path}`, entry.installedAt]),
+    );
+    const timesBefore = recordTimes();
     const { layout: third, output } = syncPackedVersion(candidate, runtime, runtime.userHome, 2, {
       META_KIM_TEST_FAIL_DURABLE_MCP_AT: "retire_delete",
     });
@@ -1216,6 +1225,11 @@ function verifyBundleThatCannotBeDeletedIsReportedAsKept() {
       durableBundleLedger(runtime),
       expectedDurableBundleLedger(runtime, [first, second, third]),
       "the install manifest records the kept bundle again",
+    );
+    assert.deepEqual(
+      recordTimes(),
+      timesBefore,
+      "the restored directory and file records keep their original installedAt",
     );
     assert.match(
       output,

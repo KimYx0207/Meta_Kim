@@ -969,6 +969,7 @@ export function openRecorder({
         sha256,
         ownershipClass,
         runtimeTarget,
+        installedAt,
       } = {},
     ) {
       if (!filePath || !category) return;
@@ -989,6 +990,7 @@ export function openRecorder({
         sha256: resolvedSha256,
         ownershipClass: ownershipClass ?? null,
         runtimeTarget: runtimeTarget ?? null,
+        ...(typeof installedAt === "string" ? { installedAt } : {}),
       });
     },
     recordDir(dirPath, { source, purpose, category, installedAt } = {}) {

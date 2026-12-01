@@ -3800,6 +3800,7 @@ async function retireSupersededDurableMcpBundles(plan) {
         purpose: fileEntry.purpose,
         category: fileEntry.category,
         runtimeTarget: fileEntry.runtimeTarget ?? undefined,
+        installedAt: fileEntry.installedAt,
       });
     }
     const result = await again.flush();
