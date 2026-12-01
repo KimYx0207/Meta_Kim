@@ -32,7 +32,7 @@ jobs:
       - name: Read the shared dependency baseline
         id: dependency-baseline
         run: node scripts/dependency-baseline.mjs --github-output
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@v7.1.0
         with:
           node-version: ${{ steps.dependency-baseline.outputs.node-regression }}
       - name: Install test dependencies without lifecycle scripts
@@ -63,7 +63,7 @@ jobs:
       - name: Read the shared dependency baseline
         id: dependency-baseline
         run: node scripts/dependency-baseline.mjs --github-output
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@v7.1.0
         with:
           node-version: ${{ steps.dependency-baseline.outputs.node-regression }}
       # Real host filesystem/process tests complement cross-host lexical
@@ -85,7 +85,7 @@ jobs:
       - name: Read the shared dependency baseline
         id: dependency-baseline
         run: node scripts/dependency-baseline.mjs --github-output
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@v7.1.0
         with:
           node-version: ${{ steps.dependency-baseline.outputs.node-regression }}
       - name: Test planning recovery and linked project boundaries
@@ -109,7 +109,7 @@ jobs:
       - name: Read the shared dependency baseline
         id: dependency-baseline
         run: node scripts/dependency-baseline.mjs --github-output
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@v7.1.0
         with:
           node-version: ${{ steps.dependency-baseline.outputs.node-regression }}
       - name: Check global sync syntax
@@ -133,7 +133,7 @@ jobs:
       - name: Read the shared dependency baseline
         id: dependency-baseline
         run: node scripts/dependency-baseline.mjs --github-output
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@v7.1.0
         with:
           node-version: ${{ steps.dependency-baseline.outputs.node-regression }}
       # These tests use isolated homes and local synthetic skills. They do not
@@ -165,7 +165,7 @@ jobs:
           ref: ${{ steps.dependency-baseline.outputs.service-commit }}
           path: Kim_Service
           persist-credentials: false
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@v7.1.0
         with:
           node-version: ${{ steps.dependency-baseline.outputs.node-regression }}
       - uses: actions/setup-python@v7
@@ -204,7 +204,7 @@ jobs:
           ref: ${{ steps.dependency-baseline.outputs.service-commit }}
           path: Kim_Service
           persist-credentials: false
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@v7.1.0
         with:
           node-version: ${{ steps.dependency-baseline.outputs.node-dsh-host }}
       - name: Install reviewed host and existing dependencies without lifecycle scripts
@@ -238,7 +238,7 @@ jobs:
       - name: Read the shared dependency baseline
         id: dependency-baseline
         run: node scripts/dependency-baseline.mjs --github-output
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@v7.1.0
         with:
           node-version: ${{ steps.dependency-baseline.outputs.node-regression }}
       - name: Build npm package candidate
