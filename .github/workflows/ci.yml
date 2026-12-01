@@ -220,7 +220,7 @@ jobs:
       - name: Verify packed lifecycle and official host loading
         working-directory: Meta_Kim
         run: node tests/setup/dsh-native-host-probe.mjs --dsh-root "$RUNNER_TEMP/dsh-host" --service-package "$RUNNER_TEMP/service-dsh" --report "$RUNNER_TEMP/dsh-native-report.json"
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@v7.0.2
         with:
           name: dsh-native-${{ github.sha }}
           path: ${{ runner.temp }}/dsh-native-report.json
@@ -246,7 +246,7 @@ jobs:
           mkdir -p dist
           npm pack --pack-destination dist
       - name: Upload package candidate
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@v7.0.2
         with:
           name: meta-kim-${{ github.sha }}
           path: dist/*.tgz
