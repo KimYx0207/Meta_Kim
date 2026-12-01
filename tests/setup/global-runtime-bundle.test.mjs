@@ -1089,6 +1089,77 @@ function verifyFileAddedAfterFinalCheckSurvivesRetirement() {
   }
 }
 
+function verifyBundleThatCannotBeDeletedIsReportedAsKept() {
+  const testRoot = mkdtempSync(path.join(os.tmpdir(), "meta-kim-runtime-retire-delete-fail-"));
+  try {
+    const candidate = preparePackedCandidate(testRoot);
+    const runtime = isolatedRuntime(testRoot, "runtime-home");
+    const { layout: first } = syncPackedVersion(candidate, runtime, runtime.userHome, null);
+    const { layout: second } = syncPackedVersion(candidate, runtime, runtime.userHome, 1);
+    const firstFingerprint = treeFingerprint(first.bundleDir);
+    const { layout: third, output } = syncPackedVersion(candidate, runtime, runtime.userHome, 2, {
+      META_KIM_TEST_FAIL_DURABLE_MCP_AT: "retire_delete",
+    });
+    assert.equal(
+      existsSync(first.bundleDir) && treeFingerprint(first.bundleDir),
+      firstFingerprint,
+      `a bundle that could not be deleted returns to its own path unchanged\n${output}`,
+    );
+    assert.deepEqual(
+      readdirSync(path.dirname(first.bundleDir)).sort(),
+      [first, second, third].map((layout) => path.basename(layout.bundleDir)).sort(),
+      "no staged retirement directory is left behind",
+    );
+    assert.deepEqual(
+      durableBundleLedger(runtime),
+      expectedDurableBundleLedger(runtime, [first, second, third]),
+      "the install manifest records the kept bundle again",
+    );
+    assert.match(
+      output,
+      /Kept superseded durable MCP bundle\(s\): .*it could not be deleted \(Injected durable MCP retire_delete failure\.\); kept at /u,
+    );
+    assert.doesNotMatch(output, /Removed \d+ superseded/u);
+
+    // It stays retirable: the next sync removes it.
+    const { output: retryOutput } = syncPackedVersion(candidate, runtime, runtime.userHome, 2);
+    assert.equal(existsSync(first.bundleDir), false, retryOutput);
+    assert.match(retryOutput, /Removed 1 superseded durable MCP bundle\(s\)/u);
+  } finally {
+    rmSync(testRoot, { recursive: true, force: true });
+  }
+}
+
+function verifyRollbackRestoreFailureIsReported() {
+  const testRoot = mkdtempSync(path.join(os.tmpdir(), "meta-kim-runtime-retire-rollback-"));
+  try {
+    const candidate = preparePackedCandidate(testRoot);
+    const runtime = isolatedRuntime(testRoot, "runtime-home");
+    const { layout: first } = syncPackedVersion(candidate, runtime, runtime.userHome, null);
+    syncPackedVersion(candidate, runtime, runtime.userHome, 1);
+    const firstFingerprint = treeFingerprint(first.bundleDir);
+    // The manifest write fails, and moving the staged bundle back fails too.
+    const { output } = syncPackedVersion(candidate, runtime, runtime.userHome, 2, {
+      META_KIM_TEST_FAIL_DURABLE_MCP_AT: "retire_manifest,retire_rollback_restore",
+    });
+    const bundleParent = path.dirname(first.bundleDir);
+    const stagedNames = readdirSync(bundleParent)
+      .filter((name) => name.startsWith(".meta-kim-runtime-retired-"));
+    assert.equal(stagedNames.length, 1, output);
+    const stagedPath = path.join(bundleParent, stagedNames[0]);
+    assert.equal(treeFingerprint(stagedPath), firstFingerprint);
+    assert.ok(
+      output.includes(
+        `${path.basename(first.bundleDir)} (it could not be moved back after a failed retirement; it is kept at ${stagedPath}; move it back to ${first.bundleDir} manually)`,
+      ),
+      output,
+    );
+    assert.doesNotMatch(output, /Removed \d+ superseded/u);
+  } finally {
+    rmSync(testRoot, { recursive: true, force: true });
+  }
+}
+
 function sharedStoreHomeRuntime(testRoot, homeLabel, sharedBase, profileName) {
   const userHome = path.join(testRoot, homeLabel);
   const claudeHome = path.join(sharedBase, profileName);
@@ -1206,4 +1277,16 @@ test(
   "a file added after the final closure check survives the removal of a retired bundle",
   SERIAL_TEST_OPTIONS,
   verifyFileAddedAfterFinalCheckSurvivesRetirement,
+);
+
+test(
+  "a retired bundle that cannot be deleted is reported as kept and stays recorded",
+  SERIAL_TEST_OPTIONS,
+  verifyBundleThatCannotBeDeletedIsReportedAsKept,
+);
+
+test(
+  "a staged bundle that cannot be moved back after a failed retirement is reported with its location",
+  SERIAL_TEST_OPTIONS,
+  verifyRollbackRestoreFailureIsReported,
 );

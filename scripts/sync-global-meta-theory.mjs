@@ -3595,6 +3595,11 @@ async function readClaudeMcpConfigsSharingStore(plan, manifest) {
   return configs;
 }
 
+// Test-only failure points for retirement; several may be combined with commas.
+function injectedRetirementFailure(point) {
+  return (process.env.META_KIM_TEST_FAIL_DURABLE_MCP_AT ?? "").split(",").includes(point);
+}
+
 // Removes exactly the entries of a verified directory closure instead of the
 // whole tree. Each file and link is compared with its closure entry right
 // before it is unlinked, and directories are removed only once empty, so
@@ -3603,6 +3608,9 @@ async function readClaudeMcpConfigsSharingStore(plan, manifest) {
 async function removeVerifiedDirectoryClosure(directoryPath, closureEntries) {
   const absolute = (entry) => path.join(directoryPath, ...entry.path.split("/"));
   const missing = (error) => error?.code === "ENOENT";
+  if (injectedRetirementFailure("retire_delete")) {
+    throw new Error("Injected durable MCP retire_delete failure.");
+  }
   for (const entry of closureEntries.filter((item) => item.kind !== "dir")) {
     const target = absolute(entry);
     let stat;
@@ -3686,25 +3694,73 @@ async function retireSupersededDurableMcpBundles(plan) {
   const trackedPurposes = new Set(
     ["package-manifest", "cli", "server"].map((label) => `${DURABLE_MCP_BUNDLE_PURPOSE}:${label}`),
   );
+  const bundleFileRecords = (entry) => manifest.entries.filter((fileEntry) =>
+    recordedBySync(fileEntry) &&
+    fileEntry.kind === "file" &&
+    trackedPurposes.has(fileEntry.purpose) &&
+    pathIsWithin(entry.path, fileEntry.path));
   const forgetBundleRecords = (entry) => {
     recorder.forget(entry.path, entry.purpose);
-    for (const fileEntry of manifest.entries) {
-      if (
-        recordedBySync(fileEntry) &&
-        fileEntry.kind === "file" &&
-        trackedPurposes.has(fileEntry.purpose) &&
-        pathIsWithin(entry.path, fileEntry.path)
-      ) {
-        recorder.forget(fileEntry.path, fileEntry.purpose);
-      }
+    for (const fileEntry of bundleFileRecords(entry)) {
+      recorder.forget(fileEntry.path, fileEntry.purpose);
     }
+  };
+  // A bundle that is back at its own path with exactly the recorded bytes is
+  // still this installer's, so its records return and a later sync retries.
+  const recordBundleAgain = async (entry) => {
+    const again = openRecorder({
+      scope: "global",
+      metaKimVersion: plan.identity.packageVersion,
+      requireExistingValidManifest: true,
+    });
+    again.recordDir(entry.path, {
+      source: entry.source,
+      purpose: entry.purpose,
+      category: entry.category,
+      // Keeps its place in the retention order.
+      installedAt: entry.installedAt,
+    });
+    for (const fileEntry of bundleFileRecords(entry)) {
+      again.recordFile(fileEntry.path, {
+        source: fileEntry.source,
+        purpose: fileEntry.purpose,
+        category: fileEntry.category,
+        runtimeTarget: fileEntry.runtimeTarget ?? undefined,
+      });
+    }
+    const result = await again.flush();
+    return result.ok;
   };
   const staged = [];
   const stranded = [];
   const preserved = [];
+  const retired = [];
+  const report = () => {
+    if (retired.length > 0) {
+      console.log(
+        `${C.green}✓${C.reset} ${C.dim}Removed ${retired.length} superseded durable MCP bundle(s) from ${bundleParent}: ${retired.join(", ")}${C.reset}`,
+      );
+    }
+    if (preserved.length > 0) {
+      console.log(
+        `${C.yellow}⊘${C.reset} ${C.dim}Kept superseded durable MCP bundle(s): ${preserved.join("; ")}${C.reset}`,
+      );
+    }
+  };
+  // Every staged bundle is moved back even if an earlier one fails, and each
+  // one that stays at its staged path is named with both locations.
   const restoreStaged = async () => {
     for (const item of staged.splice(0)) {
-      await renameDirectoryWithRetry(item.stagedPath, item.entry.path);
+      try {
+        if (injectedRetirementFailure("retire_rollback_restore")) {
+          throw new Error("Injected durable MCP retire_rollback_restore failure.");
+        }
+        await renameDirectoryWithRetry(item.stagedPath, item.entry.path);
+      } catch {
+        preserved.push(
+          `${path.basename(item.entry.path)} (it could not be moved back after a failed retirement; it is kept at ${item.stagedPath}; move it back to ${item.entry.path} manually)`,
+        );
+      }
     }
   };
   try {
@@ -3743,7 +3799,7 @@ async function retireSupersededDurableMcpBundles(plan) {
       // bytes; anything else goes back in place with its manifest records.
       if (!durableMcpBundleMatchesRecord(stagedPath, entry)) {
         const restored = await (
-          process.env.META_KIM_TEST_FAIL_DURABLE_MCP_AT === "retire_restore"
+          injectedRetirementFailure("retire_restore")
             ? Promise.reject(new Error("Injected durable MCP retire_restore failure."))
             : renameDirectoryWithRetry(stagedPath, entry.path)
         ).then(() => true, () => false);
@@ -3764,17 +3820,17 @@ async function retireSupersededDurableMcpBundles(plan) {
       forgetBundleRecords(entry);
     }
     if (staged.length > 0 || stranded.length > 0) {
-      const result = process.env.META_KIM_TEST_FAIL_DURABLE_MCP_AT === "retire_manifest"
+      const result = injectedRetirementFailure("retire_manifest")
         ? { ok: false, error: "Injected durable MCP retire_manifest failure." }
         : await recorder.flush();
       if (!result.ok) throw new Error(result.error ?? "install manifest flush failed");
     }
   } catch (error) {
     await restoreStaged();
+    report();
     throw error;
   }
 
-  const retired = [];
   for (const { entry, stagedPath } of staged) {
     if (process.env.META_KIM_TEST_CONCURRENT_DURABLE_MCP_EDIT === "pre_retire_delete") {
       await fs.writeFile(
@@ -3804,13 +3860,15 @@ async function retireSupersededDurableMcpBundles(plan) {
         "utf8",
       );
     }
+    let deleteError = null;
     const deleted = await removeVerifiedDirectoryClosure(stagedPath, finalClosure.entries).catch((error) => {
-      console.warn(
-        `${C.yellow}⚠${C.reset} ${C.dim}Retired durable MCP bundle could not be deleted; remove it manually: ${stagedPath} (${error?.message ?? error})${C.reset}`,
-      );
+      deleteError = error;
       return null;
     });
-    if (deleted === null) continue;
+    if (deleted === null) {
+      preserved.push(`${path.basename(entry.path)} (${await keepUndeletedBundle(entry, stagedPath, deleteError)})`);
+      continue;
+    }
     await removeDurableMcpBundleOwnerRecord(currentLayout.runtimeRoot, entry.path);
     if (deleted) {
       retired.push(path.basename(entry.path));
@@ -3823,15 +3881,23 @@ async function retireSupersededDurableMcpBundles(plan) {
     const manualNote = keptAt === stagedPath ? `; move them back to ${entry.path} manually` : "";
     preserved.push(`${path.basename(entry.path)} (its recorded files were removed; files added while it was being retired were kept at ${keptAt}${manualNote})`);
   }
-  if (retired.length > 0) {
-    console.log(
-      `${C.green}✓${C.reset} ${C.dim}Removed ${retired.length} superseded durable MCP bundle(s) from ${bundleParent}: ${retired.join(", ")}${C.reset}`,
-    );
-  }
-  if (preserved.length > 0) {
-    console.log(
-      `${C.yellow}⊘${C.reset} ${C.dim}Kept superseded durable MCP bundle(s): ${preserved.join("; ")}${C.reset}`,
-    );
+  report();
+
+  // Describes where a bundle that could not be deleted now is, and whether the
+  // install manifest still records it.
+  async function keepUndeletedBundle(entry, stagedPath, error) {
+    const reason = `it could not be deleted (${error?.message ?? error})`;
+    const movedBack = await renameDirectoryWithRetry(stagedPath, entry.path).then(() => true, () => false);
+    const keptAt = movedBack ? entry.path : stagedPath;
+    const manualNote = movedBack ? "" : `; move it back to ${entry.path} manually`;
+    if (!durableMcpBundleMatchesRecord(keptAt, entry)) {
+      await removeDurableMcpBundleOwnerRecord(currentLayout.runtimeRoot, entry.path);
+      return `${reason}; some of its files were removed and the rest are kept at ${keptAt}${manualNote}`;
+    }
+    if (movedBack && await recordBundleAgain(entry).catch(() => false)) {
+      return `${reason}; kept at ${keptAt}`;
+    }
+    return `${reason}; kept at ${keptAt}${manualNote}; the install manifest no longer records it`;
   }
 }
 

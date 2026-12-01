@@ -991,7 +991,7 @@ export function openRecorder({
         runtimeTarget: runtimeTarget ?? null,
       });
     },
-    recordDir(dirPath, { source, purpose, category } = {}) {
+    recordDir(dirPath, { source, purpose, category, installedAt } = {}) {
       if (!dirPath || !category) return;
       const closure = directoryClosureSync(dirPath);
       if (!closure) {
@@ -1006,6 +1006,7 @@ export function openRecorder({
         kind: "dir",
         directoryClosureSha256: closure.sha256,
         directoryClosureEntryCount: closure.entryCount,
+        ...(typeof installedAt === "string" ? { installedAt } : {}),
       });
     },
     recordSettingsMerge(
