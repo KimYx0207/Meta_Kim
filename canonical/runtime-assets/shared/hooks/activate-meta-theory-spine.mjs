@@ -15,7 +15,7 @@ import { resolveVerifiedSourceConversation } from "./conversation-binding.mjs";
 import { buildGovernedHostHandoff } from "./governed-host-checkpoint.mjs";
 import {
   readSpineState,
-  readSpineStateIncludingInactive,
+  readHostSpine,
   activateSpineState,
   bindSourceConversation,
   classifyRunSubstance,
@@ -158,13 +158,14 @@ function isLifecycleHookPayload() {
 }
 
 async function recordLifecycleHook(root) {
-  const state = await readSpineState(root);
+  const observedRuntime = sourceRuntimeFromPayload();
+  const lifecycleBinding = verifiedConversationBinding();
+  const { state, route } = await readHostSpine(root,
+    observedRuntime === "codex" ? lifecycleBinding.conversation?.conversationId : null);
   if (!state?.active) return;
   // A run may start before its transcript is on disk, so every later hook of the
   // same run retries the binding. Runs that never earn the proof keep the runtime
   // for diagnostics and stay unlinked.
-  const observedRuntime = sourceRuntimeFromPayload();
-  const lifecycleBinding = verifiedConversationBinding();
   const nativeHint = state.stageRuntimeControl?.nativeSessionHint;
   const differentClaudeSession = nativeHint?.runtime === "claude" && lifecycleBinding.conversation
     && (lifecycleBinding.conversation.runtime !== "claude"
@@ -192,7 +193,8 @@ async function recordLifecycleHook(root) {
     }, { trustedHostEvent });
   }
   if (updated !== state) {
-    await writeSpineState(root, updated, { expectedRunId: state.runId });
+    await writeSpineState(root, updated, { ...route, expectedRunId: state.runId, expectedActive: true, expectedUnbound: !state.sourceConversation,
+      expectedStage: state.currentStage, expectedCheckpointRevision: state.hostCheckpointRevision || 0 });
   }
 }
 
@@ -536,6 +538,7 @@ async function ensureLiveHubOnFirstUse(root, runId = null, profile = "default") 
       // reused without spawning, so this is paid at most once per session.
       timeoutMs: loadLiveHubLifecycleBudget().hookAutostartBudgetMs,
     });
+    if (result?.reason === "profile_in_use") return { reason: "profile_in_use" };
     if (result?.status === "unavailable" || typeof result?.deepLink !== "string") return null;
     // A Hub root is only a directory of history, never this task's deep link.
     if (!projectRef || !runId) return null;
@@ -566,7 +569,7 @@ async function emitLiveHubStartedContext(live, language = "en", state, projectRo
   const globalSkill = join(runtime === "codex" ? process.env.CODEX_HOME || join(homedir(), ".codex")
     : join(homedir(), runtime === "claude" ? ".claude" : runtime === "cursor" ? ".cursor" : ".openclaw"), "skills", "meta-theory", "SKILL.md");
   const skillPath = existsSync(globalSkill) ? globalSkill : join(packageRoot || dirname(fileURLToPath(import.meta.url)), "canonical", "skills", "meta-theory", "SKILL.md");
-  const handoffOptions = { state, projectRoot, adapterPath: join(dirname(fileURLToPath(import.meta.url)), "governed-host-checkpoint.mjs"), skillPath, language };
+  const handoffOptions = { state, projectRoot, liveUnavailableReason: live?.reason, adapterPath: join(dirname(fileURLToPath(import.meta.url)), "governed-host-checkpoint.mjs"), skillPath, language };
   const full = buildGovernedHostHandoff(handoffOptions);
   const canTrackContext = runtime === "claude" && (restore || hookEventName() === "UserPromptSubmit")
     && isSameVerifiedSourceConversation(state, conversation);
@@ -633,21 +636,29 @@ if (lifecycleHook) {
 }
 
 const entryClassification = classifyMetaTheoryEntry(rawPromptText);
-const rawExisting = await readSpineStateIncludingInactive(projectRoot);
-const existing = rawExisting?.active === false ? null : rawExisting || (await readSpineState(projectRoot));
 const conversation = activationBinding.conversation;
+const codex = sourceRuntimeFromPayload() === "codex";
+const codexId = codex ? conversation?.conversationId : null;
+const { state: rawExisting, route } = await readHostSpine(projectRoot, codexId);
+// A delegated UserPromptSubmit can lack a transcript. It must neither replace
+// a verified owner nor receive the owner's handoff by replaying its prompt.
+if (codex && !conversation && rawExisting?.sourceConversation) process.exit(0);
+const existing = rawExisting?.active ? rawExisting : null;
 const continuation = canResumeHostCheckpoint(existing, rawPromptText, conversation);
 if (!activation.triggered && !continuation) process.exit(0);
 startPostCopyAutoInit(projectRoot);
-const identityBinding = await readExistingTaskIdentityBinding(projectRoot);
-const taskIdentity = await createProjectTaskIdentity(projectRoot, rawPromptText, {
-  profile: identityBinding.profile,
-  requireExisting: identityBinding.hmacBound,
-});
-if (["existing_key_missing", "existing_key_invalid"].includes(taskIdentity.status)) {
-  reportTaskIdentityRecoveryBoundary(taskIdentity.status, rawPromptText);
-  process.exit(0);
+async function promptIdentity(target) {
+  const binding = await readExistingTaskIdentityBinding(projectRoot, target);
+  const identity = await createProjectTaskIdentity(projectRoot, rawPromptText, {
+    profile: binding.profile, requireExisting: binding.hmacBound,
+  });
+  if (["existing_key_missing", "existing_key_invalid"].includes(identity.status)) {
+    reportTaskIdentityRecoveryBoundary(identity.status, rawPromptText);
+    process.exit(0);
+  }
+  return { ...identity, profile: binding.profile };
 }
+const taskIdentity = await promptIdentity(route);
 const promptFingerprint = taskIdentity.taskFingerprint;
 if (existing?.active && !shouldReplaceActiveState(existing, promptFingerprint, { continuation, conversation })) {
   const existingFingerprint =
@@ -657,19 +668,22 @@ if (existing?.active && !shouldReplaceActiveState(existing, promptFingerprint, {
   if (continuation && existingFingerprint !== promptFingerprint) {
     await writeSpineState(projectRoot, { ...existing,
       lastUserSteering: { taskFingerprint: promptFingerprint, receivedAt: new Date().toISOString(), kind: "same_conversation_followup", stage: existing.currentStage },
-    }, { expectedRunId: existing.runId, expectedActive: true, expectedStage: existing.currentStage,
+    }, { ...route, expectedRunId: existing.runId, expectedActive: true, expectedStage: existing.currentStage,
       expectedCheckpointRevision: existing.hostCheckpointRevision || 0 });
   } else if (existingFingerprint && existingFingerprint === promptFingerprint) {
-    await activateSpineState(projectRoot, existing, {
+    const refresh = await activateSpineState(projectRoot, existing, {
+      ...route,
       expectedRunId: existing.runId || null,
       refreshExisting: true,
       verifiedConversation: conversation,
     });
+    if (refresh.reason !== "same_run_refreshed") process.exit(0);
   }
-  const current = await readSpineState(projectRoot);
+  const current = await readSpineState(projectRoot, route);
   if (!current || current.runId !== existing.runId) process.exit(0);
+  if (codex && current.sourceConversation && !isSameVerifiedSourceConversation(current, conversation)) process.exit(0);
   await emitLiveHubStartedContext(
-    await ensureLiveHubOnFirstUse(projectRoot, existing.runId || null, identityBinding.profile),
+    await ensureLiveHubOnFirstUse(projectRoot, existing.runId || null, taskIdentity.profile),
     detectPromptLanguage(rawPromptText),
     current,
     projectRoot,
@@ -707,6 +721,7 @@ if (continuationBoundary) {
 }
 if (reusableRunIdentity) {
   state.runId = reusableRunIdentity.runId;
+  if (state.sourceConversation) state.sourceConversation.runId = state.runId;
   state.stageRuntimeControl.runIdentityReuse = {
     basis: reusableRunIdentity.basis,
     previousStage: reusableRunIdentity.previousStage,
@@ -751,16 +766,30 @@ if (isFanoutActivation) {
         : "meta_theory_trigger_request";
 }
 
-const newActivation = await activateSpineState(projectRoot, state, {
+let activationProfile = taskIdentity.profile;
+let newActivation = await activateSpineState(projectRoot, state, {
+  ...route,
   replaceActive: existing?.active === true,
   expectedRunId: existing?.runId || null,
 });
+// Two chats can both observe an empty primary before either acquires its
+// activation lock. Retry only on a newly available, empty conversation route.
+// Never replay a lost same-chat compare-and-swap against a newer run.
+if (newActivation.reason === "authoritative_state_changed" && codexId && !route.profile) {
+  const retry = await readHostSpine(projectRoot, codexId);
+  if (retry.route.profile && !retry.state) {
+    const identity = await promptIdentity(retry.route);
+    activationProfile = identity.profile;
+    state.taskFingerprint = state.stageRuntimeControl.promptFingerprint = identity.taskFingerprint;
+    newActivation = await activateSpineState(projectRoot, state, retry.route);
+  }
+}
 if (!newActivation.activated) process.exit(0);
 
 await emitLiveHubStartedContext(
-  await ensureLiveHubOnFirstUse(projectRoot, state.runId || null, identityBinding.profile),
+  await ensureLiveHubOnFirstUse(projectRoot, state.runId || null, activationProfile),
   detectPromptLanguage(rawPromptText),
-  state,
+  { ...state, profile: activationProfile },
   projectRoot,
   { conversation },
 );

@@ -727,8 +727,8 @@ function recordHasHmacTaskIdentity(value) {
   );
 }
 
-export async function readExistingTaskIdentityBinding(cwd) {
-  const { profile } = resolveSpineStateRoute(cwd);
+export async function readExistingTaskIdentityBinding(cwd, options = {}) {
+  const { profile } = resolveSpineStateRoute(cwd, null, options);
   const profileDir = resolveCanonicalProfileStateDir(cwd, profile);
   const [spineRecord, statusRecord] = await Promise.all([
     readJsonObject(cwd, join(profileDir, "spine", SPINE_STATE_FILE)),
@@ -1254,6 +1254,42 @@ export async function readSpineStateIncludingInactive(cwd, options = {}) {
   return isValidSpineState(state) ? state : null;
 }
 
+// Keep the first conversation on its existing route, including legacy custom
+// directories. An overlapping Codex chat needs its own lock, task key, status
+// pointer and Live workspace. Use the existing profile machinery for all four.
+// A lookup key only selects a candidate. It never authorizes a checkpoint.
+export async function readHostSpine(cwd, codexConversationId, requestedRunId) {
+  const primary = await readSpineStateIncludingInactive(cwd);
+  const base = { state: primary, route: {} };
+  if ((requestedRunId && primary?.runId === requestedRunId)
+    || typeof codexConversationId !== "string" || !codexConversationId
+    || (primary?.sourceConversation?.runtime === "codex"
+      && primary.sourceConversation.conversationId === codexConversationId)) return base;
+
+  const { filePath } = resolveSpineStateRoute(cwd);
+  const namespace = relative(resolveMetaKimStateRoot(cwd), filePath).replaceAll("\\", "/");
+  const digest = createHash("sha256").update(JSON.stringify([namespace, codexConversationId])).digest("hex");
+  // Stay within the 32-character profile limit of the agent bridge.
+  const route = { profile: "codex-" + digest.slice(0, 24) };
+  const { filePath: isolatedPath } = resolveSpineStateRoute(cwd, null, route);
+  const record = await readJsonObject(cwd, isolatedPath);
+  if (record.status !== "missing") {
+    const state = record.status === "valid" ? stripRawPromptFields(record.value) : null;
+    if (!isValidSpineState(state) || state.profile !== route.profile
+      || state.sourceConversation?.runtime !== "codex"
+      || state.sourceConversation.conversationId !== codexConversationId
+      || !isSameVerifiedSourceConversation(state, state.sourceConversation)) {
+      throw new Error("Invalid Codex conversation state");
+    }
+    return { state, route };
+  }
+  // Never borrow a foreign run, even for identical prompt fingerprints or
+  // inactive continuation history. Preserve the legacy unbound first prompt.
+  if (primary?.conversationLinkState !== "verified") return base;
+  // A finished primary can be used again, without inheriting its task identity.
+  return { state: null, route: primary.active ? route : {} };
+}
+
 export async function writeSpineState(cwd, state, options = {}) {
   const safeState = stripRawPromptFields(state);
   safeState.workerLifecycle = lifecycleRecords(safeState);
@@ -1280,6 +1316,9 @@ export async function writeSpineState(cwd, state, options = {}) {
     validateRunId(expectedRunId);
     if (current && current.runId !== expectedRunId) {
       return { written: false, reason: "expected_run_changed", runId: current.runId };
+    }
+    if (options.expectedUnbound && current?.sourceConversation) {
+      return { written: false, reason: "conversation_already_bound", runId: current.runId };
     }
     if (options.expectedActive !== undefined && current?.active !== options.expectedActive) {
       return { written: false, reason: "expected_active_changed", runId: current?.runId || null };
@@ -1343,7 +1382,7 @@ export async function reconcileLegacyRunStatuses(cwd, options = {}) {
 export async function activateSpineState(cwd, state, options = {}) {
   const safeState = stripRawPromptFields(state);
   safeState.workerLifecycle = lifecycleRecords(safeState);
-  const { filePath, profile } = resolveSpineStateRoute(cwd, safeState);
+  const { filePath, profile } = resolveSpineStateRoute(cwd, safeState, options);
   validateRunId(safeState?.runId);
   if (!isValidSpineState(safeState)) {
     throw new TypeError("Invalid Meta_Kim spine state schema or stage map.");
@@ -1357,6 +1396,12 @@ export async function activateSpineState(cwd, state, options = {}) {
       : null;
     const expectedRunId = options.expectedRunId || null;
     if (expectedRunId !== null) validateRunId(expectedRunId);
+    // A lifecycle event may have verified the previously unbound run between
+    // the prompt's read and this lock, even with an unchanged run ID.
+    if (current?.active && current.sourceConversation && safeState.sourceRuntime === "codex"
+      && !isSameVerifiedSourceConversation(current, safeState.sourceConversation)) {
+      return { activated: false, reason: "authoritative_state_changed", runId: current.runId };
+    }
     if (options.refreshExisting === true) {
       if (current?.active === true && current.runId === expectedRunId) {
         const verifiedConversation = options.verifiedConversation;
@@ -1465,7 +1510,7 @@ export async function recordHostHandoffContext(cwd, state, contextHash) {
  * Persist terminal state/status before optionally removing the live spine file.
  */
 export async function terminalizeSpineState(cwd, options = {}) {
-  const { filePath, profile } = resolveSpineStateRoute(cwd);
+  const { filePath, profile } = resolveSpineStateRoute(cwd, null, options);
   const expectedRunId = options.expectedRunId || null;
   if (!expectedRunId) {
     return { terminalized: false, reason: "expected_run_required" };
@@ -1487,6 +1532,13 @@ export async function terminalizeSpineState(cwd, options = {}) {
       };
     }
 
+    if (options.expectedUnbound && current.sourceConversation) {
+      return { terminalized: false, reason: "conversation_already_bound", runId: current.runId };
+    }
+    if (options.expectedCheckpointRevision !== undefined &&
+      (current.hostCheckpointRevision || 0) !== options.expectedCheckpointRevision) {
+      return { terminalized: false, reason: "expected_checkpoint_revision_changed", runId: current.runId };
+    }
     if (current.active === false) {
       await writeMetaRunStatusUnlocked(cwd, current, profile);
       const shouldCompleteEvolutionDeletion =

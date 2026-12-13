@@ -1,6 +1,6 @@
 import process from "node:process";
 import { readJsonFromStdin } from "./utils.mjs";
-import { readSpineStateIncludingInactive, terminalizeSpineState } from "./spine-state.mjs";
+import { readHostSpine, terminalizeSpineState } from "./spine-state.mjs";
 import { resolveVerifiedSourceConversation } from "./conversation-binding.mjs";
 
 // Generic Codex/Cursor Stop entrypoint. Runtime-neutral lifecycle transitions
@@ -11,7 +11,11 @@ const payload = await readJsonFromStdin();
 const cwd = process.cwd();
 
 try {
-  const state = await readSpineStateIncludingInactive(cwd);
+  const runtimeArg = process.argv.indexOf("--runtime");
+  const runtime = (runtimeArg >= 0 && process.argv[runtimeArg + 1])
+    || process.env.META_KIM_HOOK_RUNTIME || payload?.runtime || "codex";
+  const chat = runtime === "codex" && resolveVerifiedSourceConversation(payload, { runtime }).conversation;
+  const { state, route } = await readHostSpine(cwd, chat?.conversationId);
   if (!state) {
     process.exit(0);
   }
@@ -20,8 +24,8 @@ try {
   // that shares its cwd. Stop is a turn event, not authority over that chat.
   if (state.sourceConversation?.conversationId) {
     const bound = resolveVerifiedSourceConversation(payload, { runtime: state.sourceConversation.runtime });
-    if (bound.conversation?.conversationId !== state.sourceConversation.conversationId
-      || (payload?.run_id && payload.run_id !== state.runId)) {
+    if (runtime !== state.sourceConversation.runtime || bound.conversation?.conversationId !== state.sourceConversation.conversationId
+      || [payload?.run_id, payload?.runId].some((id) => id && id !== state.runId)) {
       process.stderr.write("[spine-cleanup] preserved another or unverified conversation's run\n");
       process.exit(0);
     }
@@ -35,7 +39,10 @@ try {
     process.exit(0);
   }
   const result = await terminalizeSpineState(cwd, {
+    ...route,
     expectedRunId: state.runId,
+    expectedUnbound: !state.sourceConversation,
+    expectedCheckpointRevision: state.hostCheckpointRevision || 0,
     reason: evolutionCompleted ? "evolution_completed" : "session_stop",
     removeStateFile: evolutionCompleted,
   });
