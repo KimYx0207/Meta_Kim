@@ -1,5 +1,7 @@
 # Meta_Kim Agent 工作台 / Agent workspace
 
+> 本文负责已有入口的使用方式与实现边界。产品目标、联系人／项目群、Agent 市场及免费／付费要求统一维护在[产品 PRD](agent-desktop-b-prd.md)，不由本指南另建计划；PRD 中的目标能力不等于本入口已经实现。
+
 这个入口属于 **Meta_Kim**，不是新的产品或另一套 Agent 调度器。它复用原 Live 工作台；Kim_Service 仍是可选的专业能力来源。没有复制 KimStudio 或 CC Switch 的第三方代码。
 
 ## 打开 / Open

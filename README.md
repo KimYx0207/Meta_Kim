@@ -2,11 +2,13 @@
 
 # 元 · Meta_Kim
 
-**Describe the result you want. Keep research, design, teamwork, acceptance and the next improvement connected.**
+**Work with people and AI as naturally as you chat.**
 
 [English](README.md) · [简体中文](README.zh-CN.md) · [日本語](README.ja-JP.md) · [한국어](README.ko-KR.md)
 
 </div>
+
+> The [product PRD](docs/agent-desktop-b-prd.md) is the single published requirements entry for positioning, contacts and project groups, the Agent marketplace, free and paid services, and acceptance. Marketplace and commerce sections describe planned, unverified capabilities. Current usage and implementation limits remain in the guides below.
 
 ## What Meta_Kim is and what it can do
 

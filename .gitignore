@@ -126,6 +126,7 @@ docs/**
 !docs/graphify-managed-lifecycle.md
 !docs/harness-architecture.md
 !docs/live-workspace.md
+!docs/agent-desktop-b-prd.md
 !docs/dependency-baseline.md
 !docs/images/
 !docs/images/**

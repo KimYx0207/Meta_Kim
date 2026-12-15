@@ -2,11 +2,13 @@
 
 # 元 · Meta_Kim
 
-**说清你要的结果，让 AI 把调研、设计、协作、验收和下一轮改进接起来。**
+**像聊天一样，让人和 AI 一起把事情做成。**
 
 [English](README.md) · [简体中文](README.zh-CN.md) · [日本語](README.ja-JP.md) · [한국어](README.ko-KR.md)
 
 </div>
+
+> [产品 PRD：定位、联系人与项目群、Agent 市场、免费／付费与验收](docs/agent-desktop-b-prd.md) 是统一产品需求入口。市场和商业化内容为待实现、待验证的需求；当前使用方式与能力边界见下文及对应指南。
 
 ## Meta_Kim 是什么，能做什么
 

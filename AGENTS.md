@@ -39,6 +39,10 @@ In this repo, `meta` means the smallest governable unit that supports intent amp
 
 ## Source Of Truth
 
+Product requirements are maintained in the existing [Meta_Kim product PRD](docs/agent-desktop-b-prd.md). Keep its path stable and edit it in place for positioning, contacts/project groups, the Agent marketplace, contributor economics, implementation order, and product acceptance. READMEs are summaries; usage guides describe implementation; research notes preserve evidence. Do not create another public product PRD, roadmap, or process specification.
+
+The product PRD's marketplace and commerce sections are requirements, not proof of shipped behavior. Task plans, findings, progress, and host work orders should reference its module and acceptance IDs instead of maintaining competing product scope. This document consolidation does not replace the existing local-private `CURRENT_QUEUE`, planning-continuity, or release-close contracts. Read and reconcile private planning sources before claiming their migration; preserve active Codex work and evidence. Publication of this existing product PRD does not authorize publication of private queues, customer data, or runtime state.
+
 Edit these for durable behavior:
 
 - `canonical/agents/*.md`
