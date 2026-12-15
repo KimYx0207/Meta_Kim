@@ -565,7 +565,7 @@
         { "path": "canonical/runtime-assets/codex", "digestKind": "sha256", "sha256": "963571257fe2d043793ddd2e34ef2a272f0e27dd6ce87a01e85a99591fc1bcc5" },
         { "path": "scripts/runtime-hook-mapping.mjs", "digestKind": "sha256", "sha256": "4cf5c5f56d19ad2bc6c1bd25cc193e384f33d76fb4ca6f801e6e681de2ccb1ea" },
         { "path": "setup.mjs", "digestKind": "sha256", "sha256": "4f46348527746816ad497644109fff42df3264539d6a1fa79f5135aa671eb9d2" },
-        { "path": "AGENTS.md", "digestKind": "sha256", "sha256": "696b3348ddcfefe0d8e9e82fa87a596c68c37c9361b8e3de0eb2ee1b4cf629bb" }
+        { "path": "AGENTS.md", "digestKind": "sha256", "sha256": "0a0c989b247ff9b035cb21a1315f25b29fcfc467cb2661fdacc1f2c70876b6c4" }
       ],
       "summary": "Canonical runtime projection sources and install wiring are present in the repository.",
       "limitations": [
