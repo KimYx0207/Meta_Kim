@@ -7,7 +7,7 @@ import { fileURLToPath } from "node:url";
 import { SHARED_RUNTIME_HOOK_FILES } from "../../scripts/runtime-hook-mapping.mjs";
 
 const REPO_ROOT = fileURLToPath(new URL("../../", import.meta.url));
-const DEPENDENCIES = ["spine-state-gates.mjs", "spine-state-utils.mjs"];
+const DEPENDENCIES = ["conversation-binding.mjs", "spine-state-gates.mjs", "spine-state-utils.mjs"];
 const FACADE = "spine-state.mjs";
 
 function readSource(relativePath) {
@@ -37,7 +37,7 @@ function assertDependenciesBeforeFacade(values, label) {
 
 function runtimeLocalCopyLoop(source, runtime) {
   const pattern = new RegExp(
-    `for \\(const hookName of \\[\\s*"project-root\\.mjs",([\\s\\S]*?)\\]\\) \\{\\s*` +
+    `for \\(const hookName of \\[\\s*"project-root\\.mjs",([^\\]]*)\\]\\) \\{\\s*` +
       `const sourcePath = await canonicalGlobalHookSource\\(hookName, "${runtime}"\\);`,
     "u",
   );

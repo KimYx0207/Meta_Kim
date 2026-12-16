@@ -106,6 +106,29 @@ test("owner checkpoints advance exactly one stage on the same run and publish pl
   assert.equal(status.publicReadyAuthority, false);
 });
 
+test("a delegated prompt during execution preserves the parent's CLI inspection and worker result", async (t) => {
+  const f = await fixture(t);
+  await f.checkpoint("critical", critical());
+  await f.checkpoint("fetch", fetchRecord());
+  await f.checkpoint("thinking", thinking());
+  const child = spawnSync(process.execPath, [HOOK, "--runtime", "codex", "--package-root", REPO], {
+    cwd: f.root, encoding: "utf8", env: { ...process.env, META_KIM_POST_COPY_AUTO: "off", META_KIM_LIVE_AUTO: "off" },
+    input: JSON.stringify({ hook_event_name: "UserPromptSubmit", session_id: OTHER_CHAT, prompt: "请审查这次改动并运行回归测试" }),
+  });
+  assert.equal(child.status, 0, child.stderr);
+  const inspection = spawnSync(process.execPath, [ADAPTER, "--project-root", f.root, "--run-id", f.state.runId,
+    "--conversation-id", CHAT, "--inspect"], { cwd: f.root, encoding: "utf8" });
+  assert.equal(inspection.status, 0, inspection.stderr);
+  assert.equal(JSON.parse(inspection.stdout).revision, 3);
+  assert.equal(child.stdout.trim(), "");
+  await f.reportResults({ workerResultPackets: [{ taskPacketId: "task-host-entry", ownerAgent: "debugger",
+    resultStatus: "reported_complete", summary: "Regression checks finished", evidenceRefs: ["local/input-snapshot.txt"] }] },
+    { status: "in_progress" });
+  const status = await readSpineState(f.root);
+  assert.equal(status.runId, f.state.runId);
+  assert.equal(status.workerResultPackets[0].taskPacketId, "task-host-entry");
+});
+
 test("Critical publishes an owner-authored title through stopped envelope-only Live readback", async (t) => {
   const f = await fixture(t);
   const publicTitle = "让任务进度和结果一目了然";

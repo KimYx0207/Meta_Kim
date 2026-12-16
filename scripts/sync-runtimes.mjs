@@ -2977,7 +2977,7 @@ export function buildCursorProjectHooksJson({
     { command: nodeHookCommand(hookScript("stop-compaction.mjs")) },
     { command: nodeHookCommand(hookScript("stop-console-log-audit.mjs")) },
     { command: nodeHookCommand(hookScript("stop-completion-guard.mjs")) },
-    { command: nodeHookCommand(hookScript("stop-spine-cleanup.mjs")) },
+    { command: nodeHookCommand(hookScript("stop-spine-cleanup.mjs"), ["--runtime", "cursor"]) },
   ];
   return config;
 }
@@ -4144,6 +4144,7 @@ Examples:
         "project-root.mjs",
         "utils.mjs",
         "skip-reminder.mjs",
+        "conversation-binding.mjs",
         "spine-state-utils.mjs",
         "spine-state-gates.mjs",
         "live-record-origin.mjs",
@@ -4444,6 +4445,7 @@ Examples:
         "project-root.mjs",
         "utils.mjs",
         "skip-reminder.mjs",
+        "conversation-binding.mjs",
         "spine-state-utils.mjs",
         "spine-state-gates.mjs",
         "live-record-origin.mjs",

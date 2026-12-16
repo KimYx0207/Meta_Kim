@@ -7,7 +7,7 @@ import process from "node:process";
 import { fileURLToPath } from "node:url";
 import { resolveProjectRoot } from "./project-root.mjs";
 import { publicTaskBinding } from "./governed-task-reference.mjs";
-import { completeStage, readSpineState, STAGE_ORDER, writeSpineState } from "./spine-state.mjs";
+import { completeStage, readHostSpine, STAGE_ORDER, writeSpineState } from "./spine-state.mjs";
 import { inspectLiveWorkspaceGate } from "./live-workspace-gate.mjs";
 import { TASK_PROGRESS_POLICY, checkedTaskProgress, taskProgressGoal, taskProgressRoute, taskProgressEvidenceBasis, projectTaskProgress, recordTaskProgress, recordTaskProgressCorrection,
   taskProgressHasActiveAttempt, taskProgressDependencyReadiness } from "./task-progress.mjs";
@@ -378,15 +378,15 @@ function checkedRecord(stage, raw, state, completing, publicTitle = null) {
 
 async function boundState({ projectRoot, runId, conversationId, cwd }) {
   const root = checkedProjectRoot(projectRoot, cwd);
-  const state = await readSpineState(root);
+  const { state, route } = await readHostSpine(root, conversationId, runId);
   requireValue(state?.active === true && state.runId === runId, "checkpoint_active_run_mismatch");
   requireValue(state.conversationLinkState === "verified" && state.sourceConversation?.conversationId === conversationId
     && state.sourceConversation?.runId === runId && state.sourceConversation?.matchBasis === "transcript_file_verified", "checkpoint_conversation_binding_mismatch");
-  return { root, state };
+  return { root, state, route };
 }
 
 function checkpointInspection(state) {
-  return { runId: state.runId, conversationId: state.sourceConversation.conversationId, currentStage: state.currentStage,
+  return { runId: state.runId, profile: state.profile, conversationId: state.sourceConversation.conversationId, currentStage: state.currentStage,
     currentStageStatus: state.stages[state.currentStage].status, active: state.active,
     revisionId: state.hostRevision?.revisionId || null, hostRevision: state.hostRevision || null, returnTargets: returnTargets(state.currentStage),
     revision: state.hostCheckpointRevision || 0, evidenceLevel: "owner_reported", publicReadyAuthority: false,
@@ -473,7 +473,7 @@ function reviewedTaskCorrection(request, state, previous, replacement, goal, roo
 }
 
 async function boundTaskOperation(options) {
-  const { root, state } = await boundState(options);
+  const { root, state, route } = await boundState(options);
   const request = options.input;
   requireValue(object(request) && Buffer.byteLength(JSON.stringify(request)) <= MAX_INPUT_BYTES, "checkpoint_input_invalid");
   requireValue(text(request.ownerAgent) && text(request.summary) && texts(request.evidenceRefs), "checkpoint_report_incomplete");
@@ -483,16 +483,16 @@ async function boundTaskOperation(options) {
   const references = currentTaskReferences(state).filter((entry) => entry.publicTaskRef === request.taskRef);
   requireValue(references.length === 1, "task_reference_unknown_or_ambiguous");
   const packet = state.workerTaskPackets.find((item) => item.taskPacketId === references[0].taskPacketId);
-  return { root, state, request, packet };
+  return { root, state, route, request, packet };
 }
 
-async function writeTaskOperation(root, state, next, request) {
+async function writeTaskOperation(root, state, route, next, request) {
   next.hostCheckpointRevision = (state.hostCheckpointRevision || 0) + 1;
   next.updatedAt = new Date().toISOString();
   next.hostCheckpointSummary = { stage: state.currentStage, status: "in_progress", revision: next.hostCheckpointRevision,
     ownerAgent: request.ownerAgent, summary: request.summary, evidenceRefs: request.evidenceRefs, recordedAt: next.updatedAt,
     evidenceLevel: "owner_reported", nativeInvocationVerified: false };
-  const write = await writeSpineState(root, next, { expectedRunId: state.runId, expectedActive: true, expectedStage: request.expectedStage,
+  const write = await writeSpineState(root, next, { ...route, expectedRunId: state.runId, expectedActive: true, expectedStage: request.expectedStage,
     expectedStageStatus: request.expectedStatus, expectedCheckpointRevision: request.expectedRevision });
   requireValue(write.written === true, `checkpoint_write_rejected:${write.reason}`);
   return { written: true, ...checkpointInspection(next), nativeInvocationVerified: false };
@@ -500,7 +500,7 @@ async function writeTaskOperation(root, state, next, request) {
 
 /** Register running/waiting observations before dispatch, never fabricate a terminal result. */
 export async function observeGovernedHostTask(options) {
-  const { root, state, request, packet } = await boundTaskOperation(options);
+  const { root, state, route, request, packet } = await boundTaskOperation(options);
   requireValue(TASK_PROGRESS_POLICY.ignoredClassifications.includes(request.progress?.classification), "task_progress_terminal_uses_result_checkpoint");
   const dependency = taskProgressDependencyReadiness(packet, state.workerTaskPackets, state.workerResultPackets || []);
   requireValue(request.progress.classification !== "running" || dependency.ready, `task_progress_dependency_stale:${dependency.blockedTaskIds.join(",")}`);
@@ -511,12 +511,12 @@ export async function observeGovernedHostTask(options) {
   const reduced = recordTaskProgress(state.taskProgressLedger, observation);
   if (!reduced.changed) return { written: false, replay: true, ...checkpointInspection(state) };
   const next = { ...state, taskProgressLedger: reduced.ledger };
-  return writeTaskOperation(root, state, next, request);
+  return writeTaskOperation(root, state, route, next, request);
 }
 
 /** Revise one blocked route without invalidating unrelated work or granting execution authority. */
 export async function correctGovernedHostTask(options) {
-  const { root, state, request, packet: previous } = await boundTaskOperation(options);
+  const { root, state, route, request, packet: previous } = await boundTaskOperation(options);
   requireValue(object(request.replacement) && request.replacement.replacesTaskPacketId === previous.taskPacketId
     && request.replacement.taskPacketId !== previous.taskPacketId
     && !state.workerTaskPackets.some((packet) => packet.taskPacketId === request.replacement.taskPacketId), "task_progress_replacement_identity_invalid");
@@ -563,13 +563,13 @@ export async function correctGovernedHostTask(options) {
     ownerAgent: request.ownerAgent, rationale: request.rationale, evidenceRefs: request.evidenceRefs }];
   next.workerResultPackets = (state.workerResultPackets || []).filter((result) => !affected.has(result.taskPacketId));
   if (next.executionRecord) next.executionRecord.workerResultPackets = next.workerResultPackets;
-  const written = await writeTaskOperation(root, state, next, request);
+  const written = await writeTaskOperation(root, state, route, next, request);
   return { ...written, taskPacketId: replacement.taskPacketId, replacedTaskPacketId: previous.taskPacketId, independentResultsPreserved: true };
 }
 
 /** Return within the bound run. Archive invalidated evidence before replacing its active projection. */
 export async function returnGovernedHostToStage(options) {
-  const { root, state } = await boundState(options);
+  const { root, state, route } = await boundState(options);
   const request = options.input;
   requireValue(object(request) && Buffer.byteLength(JSON.stringify(request)) <= MAX_INPUT_BYTES, "checkpoint_input_invalid");
   requireValue(text(request.ownerAgent) && text(request.summary) && texts(request.evidenceRefs), "checkpoint_report_incomplete");
@@ -632,7 +632,7 @@ export async function returnGovernedHostToStage(options) {
   next.hostCheckpointSummary = { stage: options.targetStage, status: "in_progress", revision, revisionId,
     ownerAgent: request.ownerAgent, summary: request.summary, evidenceRefs: request.evidenceRefs, recordedAt: now,
     evidenceLevel: "owner_reported", nativeInvocationVerified: false };
-  const write = await writeSpineState(root, next, { expectedRunId: state.runId, expectedActive: true, expectedStage: request.expectedStage,
+  const write = await writeSpineState(root, next, { ...route, expectedRunId: state.runId, expectedActive: true, expectedStage: request.expectedStage,
     expectedStageStatus: request.expectedStatus, expectedCheckpointRevision: request.expectedRevision });
   requireValue(write.written === true, `checkpoint_write_rejected:${write.reason}`);
   return { written: true, runId: state.runId, currentStage: next.currentStage, revision, revisionId, workerTaskPackets: next.workerTaskPackets,
@@ -640,7 +640,7 @@ export async function returnGovernedHostToStage(options) {
 }
 
 export async function checkpointGovernedHost(options) {
-  const { root, state } = await boundState(options);
+  const { root, state, route } = await boundState(options);
   requireValue(STAGE_ORDER.includes(options.stage) && options.stage === state.currentStage, "checkpoint_stage_out_of_order");
   requireValue(state.stages[options.stage]?.status !== "completed", "checkpoint_stage_already_completed");
   const request = options.input;
@@ -716,14 +716,14 @@ export async function checkpointGovernedHost(options) {
     updated.stages[options.stage].evidenceLevel = "owner_reported";
     updated.stages[options.stage].evidenceRefs = report.evidenceRefs;
   }
-  const write = await writeSpineState(root, updated, { expectedRunId: state.runId, expectedActive: true,
+  const write = await writeSpineState(root, updated, { ...route, expectedRunId: state.runId, expectedActive: true,
     expectedStage: state.currentStage, expectedStageStatus: state.stages[state.currentStage].status, expectedCheckpointRevision: state.hostCheckpointRevision || 0 });
   requireValue(write.written === true, `checkpoint_write_rejected:${write.reason}`);
   return { written: true, runId: state.runId, currentStage: updated.currentStage, revision: next.hostCheckpointRevision,
     taskCorrections, incompleteTaskCriteria, workspaceGate, evidenceLevel: "owner_reported", nativeInvocationVerified: false, publicReadyAuthority: false };
 }
 
-export function buildGovernedHostHandoff({ state, projectRoot, adapterPath, skillPath, language = "zh-CN", compact = false }) {
+export function buildGovernedHostHandoff({ state, projectRoot, adapterPath, skillPath, language = "zh-CN", compact = false, liveUnavailableReason }) {
   const conversationId = state?.sourceConversation?.conversationId;
   const verified = state?.conversationLinkState === "verified" && text(conversationId);
   const boundCommand = `node ${JSON.stringify(adapterPath)} --project-root ${JSON.stringify(projectRoot)} --run-id ${JSON.stringify(state.runId)}${verified ? ` --conversation-id ${JSON.stringify(conversationId)}` : " --conversation-id <verified-conversation-required>"}`;
@@ -746,15 +746,22 @@ export function buildGovernedHostHandoff({ state, projectRoot, adapterPath, skil
         hostEntry: workspace.hostEntry, profile: workspace.profile, arguments: [...workspaceArguments, "--inspect"],
         nextWorkArguments: [...workspaceArguments, "--next-work"],
         rule: "Read --next-work fresh before choosing work and after reporting a result. Continue only when status=ready and continuation.mayContinue=true, the same run/profile/conversation and existing authorization still apply, and the user has not paused or aborted. Pass returned claimArguments as an argv array with fresh CAS, claim the exact request once, perform actual work and report file evidence. Waiting, in-doubt or idle states do not schedule a retry loop. A snapshot, claim or local review is not provider execution." }) : null;
+  const liveProfile = verified && /^codex-[0-9a-f]{24}$/u.test(state.profile) ? state.profile : null;
+  const liveBusy = liveUnavailableReason === "profile_in_use";
+  const advisory = state.stageRuntimeControl?.hookGateMode === "advisory"
+    && state.stageRuntimeControl.executionLeasePolicy === "advisory_until_managed_stage_driver";
   if (language !== "zh-CN") return [
     "Meta_Kim host execution handoff: backstage instructions, not a user-facing rewritten prompt or a completion receipt.",
     `Continue existing runId=${state.runId}; project=${projectRoot}; current stage=${state.currentStage}; conversation=${verified ? conversationId : "unverified; gather binding evidence before writing"}. Do not mint a parallel run or substitute a historical task.`,
     `Read and apply the installed skill ${skillPath}. The current host owns governance and dispatches actual work to discovered capabilities.`,
     "Bind meta-warden for substantive Critical and Meta-Review. If eligible and authorized, invoke the verified meta-warden definition through the current host's native delegation. Record an unavailable route when binding or delegation is unavailable. Owner-reported records and native invocation evidence remain separate.",
     `Write stage records through ${adapterPath}. Use --inspect for the current template or --template <stage> for lightweight input.`,
+    ...(advisory ? ["On checkpoint_active_run_mismatch, stop stale writes and report the gap. Recheck authorization, actual results and required gates before continuing independent work. Never transfer approval or claim verification."] : []),
     "For review or feedback rework, inspect fresh revision/stage/status, then explicitly --return-to fetch|thinking|execution with findings and that CAS. Preserve the same run; use fresh taskPacketIds linked by replacesTaskPacketId. --template-return describes the input.",
     "New Thinking packets use task-progress-v1: bind current criterion IDs and hash-verified project evidence. Before dispatch, register running through --observe-task with fresh CAS; report that same attempt/result through execution checkpoint. A task_replan_required needs scoped --correct-task after Thinking, not a global reset. --template-progress and --template-correction show the shapes. Legacy packets are explicitly not_observed.",
     "For a software architecture/PRD design, publish the existing structured softwareDesign with the installed scripts/live-workspace-host.mjs --publish-design port during Thinking. Present the outline in Live first; then follow the persisted module nextAction. Do not replace human review with an owner completion report.",
+    ...(liveProfile ? [`Use --profile ${liveProfile} with scripts/live-workspace-host.mjs from the first call, including --publish-design.`] : []),
+    ...(liveBusy ? ["Live Hub is serving another profile. Keep its session intact. No Live view is available here. Preserve required reviews."] : []),
     ...(workspaceHandoff ? [`Current private Live workspace handoff: ${workspaceHandoff}`] : []),
     "Use the current host's actual delegation, return and resume schemas. A child without delegation tools returns its bounded work order to its native parent; the parent dispatches within the same host. Keep the parent active until native child returns are collected and checked. Native ancestor returns never use cross-chat messaging. Follow references/native-host-interaction.md; this handoff neither wakes a stopped client nor grants authority.",
     `Invocation: ${command}`,
@@ -767,9 +774,12 @@ export function buildGovernedHostHandoff({ state, projectRoot, adapterPath, skil
     `立即读取并应用已安装技能 ${skillPath}，由当前主线程承接治理并按能力分派实际工作。`,
     "实质性的 Critical 和 Meta-Review 由 meta-warden 负责。核实角色定义、宿主派工能力和现有授权后，通过本宿主的原生接口调用。角色绑定或派工不可用时，记录实际原因。分别保留负责人自报记录和原生调用证据。",
     `阶段记录通过 ${adapterPath} 写回同一任务。先用 --inspect 读取当前模板，或 --template <stage> 获取轻量输入。`,
+    ...(advisory ? ["遇到 checkpoint_active_run_mismatch，停止旧记录写回并说明缺口。核对已有授权、实际结果和必要门禁后，继续不依赖该记录的工作。不得转移授权或冒称验收通过。"] : []),
     "审查或反馈需要返工时，先inspect取得revision/stage/status，再用--return-to fetch|thinking|execution提交发现与这组CAS；沿用同一run，新工单用replacesTaskPacketId关联旧版。--template-return提供输入模板。",
     "新Thinking工单绑定task-progress-v1、当前criterion ID和项目内真实证据hash。派工前用--observe-task及新鲜CAS登记running；执行checkpoint回写同一attempt与真实结果。单任务需改路时，主控完成Thinking后用--correct-task，不全局重置；--template-progress/--template-correction提供输入。旧工单明确为not_observed。",
     "软件架构/PRD设计在Thinking阶段通过已安装包的scripts/live-workspace-host.mjs --publish-design登记既有softwareDesign；先把系统模块大纲交Live人审，再按持久化nextAction逐模块细化。不能用主控的complete报告代替人审。",
+    ...(liveProfile ? [`首次及后续调用 scripts/live-workspace-host.mjs 均带 --profile ${liveProfile}，包括 --publish-design。`] : []),
+    ...(liveBusy ? ["Live Hub 正在服务其他 profile，本会话暂无 Live 视图。保持原会话和必要的人审要求。"] : []),
     ...(workspaceHandoff ? [`当前私有Live工作区接续：${workspaceHandoff}`] : []),
     "按当前宿主实际暴露的派工、回传和恢复接口交接。子Agent没有派工工具时，把有界工单交回原生父级，由父级在同一宿主派工；父级保持活动直至收到并检查原生子任务结果。原生祖先回执不能走跨聊天消息。遵循references/native-host-interaction.md；此接续信息不唤醒已停止客户端，也不新增权限。",
     `调用：${command}`,
