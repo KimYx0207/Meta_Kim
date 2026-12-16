@@ -102,7 +102,7 @@
           ],
           "reviewState": {
             "status": "current",
-            "lastReviewedAt": "2026-11-10",
+            "lastReviewedAt": "2026-12-16",
             "rationale": "Primary documentation was reviewed; no Meta_Kim integration or current-host/live acceptance is inferred.",
             "evidenceRefs": [
               "claude_code.review.conservative.2026-07-28",
@@ -246,7 +246,7 @@
           ],
           "reviewState": {
             "status": "current",
-            "lastReviewedAt": "2026-11-10",
+            "lastReviewedAt": "2026-12-16",
             "rationale": "Primary documentation was reviewed; no Meta_Kim integration or current-host/live acceptance is inferred.",
             "evidenceRefs": [
               "claude_code.review.conservative.2026-07-28",
@@ -388,7 +388,7 @@
           ],
           "reviewState": {
             "status": "current",
-            "lastReviewedAt": "2026-11-10",
+            "lastReviewedAt": "2026-12-16",
             "rationale": "Primary documentation was reviewed; no Meta_Kim integration or current-host/live acceptance is inferred.",
             "evidenceRefs": [
               "claude_code.review.conservative.2026-07-28",
@@ -530,7 +530,7 @@
           ],
           "reviewState": {
             "status": "current",
-            "lastReviewedAt": "2026-11-10",
+            "lastReviewedAt": "2026-12-16",
             "rationale": "Primary documentation was reviewed; no Meta_Kim integration or current-host/live acceptance is inferred.",
             "evidenceRefs": [
               "claude_code.review.conservative.2026-07-28",
@@ -674,7 +674,7 @@
           ],
           "reviewState": {
             "status": "current",
-            "lastReviewedAt": "2026-11-10",
+            "lastReviewedAt": "2026-12-16",
             "rationale": "Primary documentation was reviewed; no Meta_Kim integration or current-host/live acceptance is inferred.",
             "evidenceRefs": [
               "claude_code.review.conservative.2026-07-28",
@@ -814,7 +814,7 @@
           ],
           "reviewState": {
             "status": "current",
-            "lastReviewedAt": "2026-11-10",
+            "lastReviewedAt": "2026-12-16",
             "rationale": "Primary documentation was reviewed; no Meta_Kim integration or current-host/live acceptance is inferred.",
             "evidenceRefs": [
               "claude_code.review.conservative.2026-07-28",
@@ -956,7 +956,7 @@
           ],
           "reviewState": {
             "status": "current",
-            "lastReviewedAt": "2026-11-10",
+            "lastReviewedAt": "2026-12-16",
             "rationale": "Primary documentation was reviewed; no Meta_Kim integration or current-host/live acceptance is inferred.",
             "evidenceRefs": [
               "claude_code.review.conservative.2026-07-28",
@@ -1101,7 +1101,7 @@
           ],
           "reviewState": {
             "status": "current",
-            "lastReviewedAt": "2026-11-10",
+            "lastReviewedAt": "2026-12-16",
             "rationale": "Primary documentation was reviewed; no Meta_Kim integration or current-host/live acceptance is inferred.",
             "evidenceRefs": [
               "claude_code.review.conservative.2026-07-28",
@@ -1234,7 +1234,7 @@
           ],
           "reviewState": {
             "status": "conservative_retained",
-            "lastReviewedAt": "2026-11-10",
+            "lastReviewedAt": "2026-12-16",
             "rationale": "Primary documentation verifies a host surface, but scope or runtime mode remains partial without current-host/live acceptance.",
             "evidenceRefs": [
               "claude_code.review.conservative.2026-07-28",
@@ -1367,7 +1367,7 @@
           ],
           "reviewState": {
             "status": "current",
-            "lastReviewedAt": "2026-11-10",
+            "lastReviewedAt": "2026-12-16",
             "rationale": "Primary documentation was reviewed; no Meta_Kim integration or current-host/live acceptance is inferred.",
             "evidenceRefs": [
               "claude_code.review.conservative.2026-07-28",
@@ -1501,7 +1501,7 @@
           ],
           "reviewState": {
             "status": "current",
-            "lastReviewedAt": "2026-11-10",
+            "lastReviewedAt": "2026-12-16",
             "rationale": "Primary documentation was reviewed; no Meta_Kim integration or current-host/live acceptance is inferred.",
             "evidenceRefs": [
               "claude_code.review.conservative.2026-07-28",
@@ -1628,7 +1628,7 @@
           ],
           "reviewState": {
             "status": "current",
-            "lastReviewedAt": "2026-11-10",
+            "lastReviewedAt": "2026-12-16",
             "rationale": "Primary documentation was reviewed; no Meta_Kim integration or current-host/live acceptance is inferred.",
             "evidenceRefs": [
               "claude_code.review.conservative.2026-07-28",
@@ -1745,7 +1745,7 @@
             ],
             "blockedModes": []
           },
-          "notes": "Not the same as Codex sandbox_mode.",
+          "notes": "Not the same as Codex sandbox_mode. The documented command sandbox is not a complete security boundary; built-in file tools, command hooks, and local MCP servers are outside it, and native Windows commands are unsandboxed by this mechanism.",
           "runtimeModes": [
             "project_projection",
             "global_install",
@@ -1759,7 +1759,7 @@
           ],
           "reviewState": {
             "status": "conservative_retained",
-            "lastReviewedAt": "2026-11-10",
+            "lastReviewedAt": "2026-12-16",
             "rationale": "Primary documentation was reviewed, but the mode-dependent partial conclusion is retained without current-host/live acceptance.",
             "evidenceRefs": [
               "claude_code.review.conservative.2026-07-28",
@@ -1886,7 +1886,7 @@
           ],
           "reviewState": {
             "status": "current",
-            "lastReviewedAt": "2026-11-10",
+            "lastReviewedAt": "2026-12-16",
             "rationale": "Primary documentation was reviewed; no Meta_Kim integration or current-host/live acceptance is inferred.",
             "evidenceRefs": [
               "claude_code.review.conservative.2026-07-28",
@@ -1964,7 +1964,7 @@
           ],
           "reviewState": {
             "status": "current",
-            "lastReviewedAt": "2026-11-10",
+            "lastReviewedAt": "2026-12-16",
             "rationale": "Primary documentation was reviewed; no Meta_Kim integration or current-host/live acceptance is inferred.",
             "evidenceRefs": [
               "claude_code.review.conservative.2026-07-28",
@@ -2036,7 +2036,7 @@
           ],
           "reviewState": {
             "status": "current",
-            "lastReviewedAt": "2026-11-10",
+            "lastReviewedAt": "2026-12-16",
             "rationale": "Primary documentation was reviewed; no Meta_Kim integration or current-host/live acceptance is inferred.",
             "evidenceRefs": [
               "claude_code.review.conservative.2026-07-28",
@@ -2109,7 +2109,7 @@
           ],
           "reviewState": {
             "status": "conservative_retained",
-            "lastReviewedAt": "2026-11-10",
+            "lastReviewedAt": "2026-12-16",
             "rationale": "Existing conclusion was retained or downgraded because capability-specific behavioral acceptance is absent.",
             "evidenceRefs": [
               "claude_code.review.conservative.2026-07-28",
@@ -2182,7 +2182,7 @@
           ],
           "reviewState": {
             "status": "conservative_retained",
-            "lastReviewedAt": "2026-11-10",
+            "lastReviewedAt": "2026-12-16",
             "rationale": "Primary documentation was reviewed, but the mode-dependent partial conclusion is retained without current-host/live acceptance.",
             "evidenceRefs": [
               "claude_code.review.conservative.2026-07-28",
@@ -2263,7 +2263,7 @@
           ],
           "reviewState": {
             "status": "conservative_retained",
-            "lastReviewedAt": "2026-11-10",
+            "lastReviewedAt": "2026-12-16",
             "rationale": "Primary documentation was reviewed, but the mode-dependent partial conclusion is retained without current-host/live acceptance.",
             "evidenceRefs": [
               "claude_code.review.conservative.2026-07-28",
@@ -2364,7 +2364,7 @@
           ],
           "reviewState": {
             "status": "current",
-            "lastReviewedAt": "2026-11-10",
+            "lastReviewedAt": "2026-12-16",
             "rationale": "Primary documentation was reviewed; no Meta_Kim integration or current-host/live acceptance is inferred.",
             "evidenceRefs": [
               "claude_code.review.conservative.2026-07-28",
@@ -2505,7 +2505,7 @@
           ],
           "reviewState": {
             "status": "conservative_retained",
-            "lastReviewedAt": "2026-11-10",
+            "lastReviewedAt": "2026-12-16",
             "rationale": "Existing conclusion was retained or downgraded because capability-specific behavioral acceptance is absent.",
             "evidenceRefs": [
               "claude_code.review.conservative.2026-07-28",
@@ -2639,7 +2639,7 @@
           ],
           "reviewState": {
             "status": "current",
-            "lastReviewedAt": "2026-11-10",
+            "lastReviewedAt": "2026-12-16",
             "rationale": "Primary documentation was reviewed; no Meta_Kim integration or current-host/live acceptance is inferred.",
             "evidenceRefs": [
               "claude_code.review.conservative.2026-07-28",
@@ -2720,7 +2720,7 @@
           ],
           "reviewState": {
             "status": "current",
-            "lastReviewedAt": "2026-11-10",
+            "lastReviewedAt": "2026-12-16",
             "rationale": "Primary documentation was reviewed; no Meta_Kim integration or current-host/live acceptance is inferred.",
             "evidenceRefs": [
               "claude_code.review.conservative.2026-07-28",
@@ -2800,7 +2800,7 @@
           ],
           "reviewState": {
             "status": "conservative_retained",
-            "lastReviewedAt": "2026-11-10",
+            "lastReviewedAt": "2026-12-16",
             "rationale": "Existing conclusion was retained or downgraded because capability-specific behavioral acceptance is absent.",
             "evidenceRefs": [
               "claude_code.review.conservative.2026-07-28",
@@ -2878,7 +2878,7 @@
           ],
           "reviewState": {
             "status": "conservative_retained",
-            "lastReviewedAt": "2026-11-10",
+            "lastReviewedAt": "2026-12-16",
             "rationale": "Existing conclusion was retained or downgraded because capability-specific behavioral acceptance is absent.",
             "evidenceRefs": [
               "claude_code.review.conservative.2026-07-28",
@@ -2960,7 +2960,7 @@
           ],
           "reviewState": {
             "status": "conservative_retained",
-            "lastReviewedAt": "2026-11-10",
+            "lastReviewedAt": "2026-12-16",
             "rationale": "Existing conclusion was retained or downgraded because capability-specific behavioral acceptance is absent.",
             "evidenceRefs": [
               "claude_code.review.conservative.2026-07-28",
@@ -3099,7 +3099,7 @@
           ],
           "reviewState": {
             "status": "current",
-            "lastReviewedAt": "2026-11-10",
+            "lastReviewedAt": "2026-12-16",
             "rationale": "Primary documentation was reviewed; no Meta_Kim integration or current-host/live acceptance is inferred.",
             "evidenceRefs": [
               "claude_code.review.conservative.2026-07-28",
@@ -3241,7 +3241,7 @@
           ],
           "reviewState": {
             "status": "current",
-            "lastReviewedAt": "2026-11-10",
+            "lastReviewedAt": "2026-12-16",
             "rationale": "Primary documentation was reviewed; no Meta_Kim integration or current-host/live acceptance is inferred.",
             "evidenceRefs": [
               "claude_code.review.conservative.2026-07-28",
@@ -3380,7 +3380,7 @@
           ],
           "reviewState": {
             "status": "current",
-            "lastReviewedAt": "2026-11-10",
+            "lastReviewedAt": "2026-12-16",
             "rationale": "Primary documentation was reviewed; no Meta_Kim integration or current-host/live acceptance is inferred.",
             "evidenceRefs": [
               "claude_code.review.conservative.2026-07-28",
@@ -3477,7 +3477,7 @@
           ],
           "reviewState": {
             "status": "current",
-            "lastReviewedAt": "2026-11-10",
+            "lastReviewedAt": "2026-12-16",
             "rationale": "Primary documentation was reviewed; no Meta_Kim integration or current-host/live acceptance is inferred.",
             "evidenceRefs": [
               "claude_code.review.conservative.2026-07-28",
@@ -3575,7 +3575,7 @@
           ],
           "reviewState": {
             "status": "current",
-            "lastReviewedAt": "2026-11-10",
+            "lastReviewedAt": "2026-12-16",
             "rationale": "Primary documentation was reviewed; no Meta_Kim integration or current-host/live acceptance is inferred.",
             "evidenceRefs": [
               "codex.review.conservative.2026-07-28",
@@ -3705,7 +3705,7 @@
             "dangerousModes": [],
             "blockedModes": []
           },
-          "notes": "Codex support depends on host mode; subagents need a user-visible authorization source, concurrent work is bounded by agents.max_threads/max_depth plus task collision boundaries, and hooks require trust review.",
+          "notes": "Codex support depends on host mode; subagents need a user-visible authorization source. Current documentation caps concurrency with agents.max_concurrent_threads_per_session and retains agents.max_threads as a legacy alias. The repository's agents.max_depth setting was not re-established in the current official reference and must not be assumed to enforce host depth limits. Task collision boundaries and hook trust review still apply.",
           "runtimeModes": [
             "project_projection",
             "global_install",
@@ -3720,7 +3720,7 @@
           ],
           "reviewState": {
             "status": "current",
-            "lastReviewedAt": "2026-11-10",
+            "lastReviewedAt": "2026-12-16",
             "rationale": "Primary documentation was reviewed; no Meta_Kim integration or current-host/live acceptance is inferred.",
             "evidenceRefs": [
               "codex.review.conservative.2026-07-28",
@@ -3865,7 +3865,7 @@
           ],
           "reviewState": {
             "status": "conservative_retained",
-            "lastReviewedAt": "2026-11-10",
+            "lastReviewedAt": "2026-12-16",
             "rationale": "Primary documentation was reviewed, but the mode-dependent partial conclusion is retained without current-host/live acceptance.",
             "evidenceRefs": [
               "codex.review.conservative.2026-07-28",
@@ -4012,7 +4012,7 @@
           ],
           "reviewState": {
             "status": "current",
-            "lastReviewedAt": "2026-11-10",
+            "lastReviewedAt": "2026-12-16",
             "rationale": "Primary documentation was reviewed; no Meta_Kim integration or current-host/live acceptance is inferred.",
             "evidenceRefs": [
               "codex.review.conservative.2026-07-28",
@@ -4157,7 +4157,7 @@
           ],
           "reviewState": {
             "status": "conservative_retained",
-            "lastReviewedAt": "2026-11-10",
+            "lastReviewedAt": "2026-12-16",
             "rationale": "Primary documentation was reviewed, but the mode-dependent partial conclusion is retained without current-host/live acceptance.",
             "evidenceRefs": [
               "codex.review.conservative.2026-07-28",
@@ -4302,7 +4302,7 @@
           ],
           "reviewState": {
             "status": "conservative_retained",
-            "lastReviewedAt": "2026-11-10",
+            "lastReviewedAt": "2026-12-16",
             "rationale": "Primary documentation was reviewed, but the mode-dependent partial conclusion is retained without current-host/live acceptance.",
             "evidenceRefs": [
               "codex.review.conservative.2026-07-28",
@@ -4434,7 +4434,7 @@
             ],
             "blockedModes": []
           },
-          "notes": "Codex support depends on host mode; subagents require explicit request and hooks require trust review. Non-managed hooks need trust review.",
+          "notes": "Codex support depends on host mode; subagents require explicit request and hooks require trust review. Non-managed hooks need trust review. The repository's Skill event was not re-established in current official documentation, and configured hooks do not prove event delivery or cloud-host coverage.",
           "runtimeModes": [
             "project_projection",
             "global_install",
@@ -4449,7 +4449,7 @@
           ],
           "reviewState": {
             "status": "conservative_retained",
-            "lastReviewedAt": "2026-11-10",
+            "lastReviewedAt": "2026-12-16",
             "rationale": "Primary documentation was reviewed, but the mode-dependent partial conclusion is retained without current-host/live acceptance.",
             "evidenceRefs": [
               "codex.review.conservative.2026-07-28",
@@ -4594,7 +4594,7 @@
           ],
           "reviewState": {
             "status": "current",
-            "lastReviewedAt": "2026-11-10",
+            "lastReviewedAt": "2026-12-16",
             "rationale": "Primary documentation was reviewed; no Meta_Kim integration or current-host/live acceptance is inferred.",
             "evidenceRefs": [
               "codex.review.conservative.2026-07-28",
@@ -4738,7 +4738,7 @@
           ],
           "reviewState": {
             "status": "conservative_retained",
-            "lastReviewedAt": "2026-11-10",
+            "lastReviewedAt": "2026-12-16",
             "rationale": "Primary documentation was reviewed, but the mode-dependent partial conclusion is retained without current-host/live acceptance.",
             "evidenceRefs": [
               "codex.review.conservative.2026-07-28",
@@ -4878,7 +4878,7 @@
           ],
           "reviewState": {
             "status": "current",
-            "lastReviewedAt": "2026-11-10",
+            "lastReviewedAt": "2026-12-16",
             "rationale": "Primary documentation was reviewed; no Meta_Kim integration or current-host/live acceptance is inferred.",
             "evidenceRefs": [
               "codex.review.conservative.2026-07-28",
@@ -5016,7 +5016,7 @@
           ],
           "reviewState": {
             "status": "current",
-            "lastReviewedAt": "2026-11-10",
+            "lastReviewedAt": "2026-12-16",
             "rationale": "Primary documentation was reviewed; no Meta_Kim integration or current-host/live acceptance is inferred.",
             "evidenceRefs": [
               "codex.review.conservative.2026-07-28",
@@ -5154,7 +5154,7 @@
           ],
           "reviewState": {
             "status": "current",
-            "lastReviewedAt": "2026-11-10",
+            "lastReviewedAt": "2026-12-16",
             "rationale": "Primary documentation was reviewed; no Meta_Kim integration or current-host/live acceptance is inferred.",
             "evidenceRefs": [
               "codex.review.conservative.2026-07-28",
@@ -5292,7 +5292,7 @@
           ],
           "reviewState": {
             "status": "current",
-            "lastReviewedAt": "2026-11-10",
+            "lastReviewedAt": "2026-12-16",
             "rationale": "Primary documentation was reviewed; no Meta_Kim integration or current-host/live acceptance is inferred.",
             "evidenceRefs": [
               "codex.review.conservative.2026-07-28",
@@ -5426,7 +5426,7 @@
           ],
           "reviewState": {
             "status": "current",
-            "lastReviewedAt": "2026-11-10",
+            "lastReviewedAt": "2026-12-16",
             "rationale": "Primary documentation was reviewed; no Meta_Kim integration or current-host/live acceptance is inferred.",
             "evidenceRefs": [
               "codex.review.conservative.2026-07-28",
@@ -5511,7 +5511,7 @@
           ],
           "reviewState": {
             "status": "current",
-            "lastReviewedAt": "2026-11-10",
+            "lastReviewedAt": "2026-12-16",
             "rationale": "Primary documentation was reviewed; no Meta_Kim integration or current-host/live acceptance is inferred.",
             "evidenceRefs": [
               "codex.review.conservative.2026-07-28",
@@ -5586,7 +5586,7 @@
             "dangerousModes": [],
             "blockedModes": []
           },
-          "notes": "Codex support depends on host mode; subagents require explicit request and hooks require trust review.",
+          "notes": "Codex support depends on host mode; subagents require explicit request and hooks require trust review. The repository's default_mode_request_user_input flag was not re-established in the current configuration reference. Only an exposed tool with an accepted current-host schema can provide native choice evidence; retain unknown/unverified and not_run.",
           "runtimeModes": [
             "interactive_host"
           ],
@@ -5595,7 +5595,7 @@
           ],
           "reviewState": {
             "status": "conservative_retained",
-            "lastReviewedAt": "2026-11-10",
+            "lastReviewedAt": "2026-12-16",
             "rationale": "Existing conclusion was retained or downgraded because capability-specific behavioral acceptance is absent.",
             "evidenceRefs": [
               "codex.review.conservative.2026-07-28"
@@ -5679,7 +5679,7 @@
           ],
           "reviewState": {
             "status": "conservative_retained",
-            "lastReviewedAt": "2026-11-10",
+            "lastReviewedAt": "2026-12-16",
             "rationale": "Existing conclusion was retained or downgraded because capability-specific behavioral acceptance is absent.",
             "evidenceRefs": [
               "codex.review.conservative.2026-07-28",
@@ -5764,7 +5764,7 @@
           ],
           "reviewState": {
             "status": "conservative_retained",
-            "lastReviewedAt": "2026-11-10",
+            "lastReviewedAt": "2026-12-16",
             "rationale": "Existing conclusion was retained or downgraded because capability-specific behavioral acceptance is absent.",
             "evidenceRefs": [
               "codex.review.conservative.2026-07-28"
@@ -5848,7 +5848,7 @@
           ],
           "reviewState": {
             "status": "conservative_retained",
-            "lastReviewedAt": "2026-11-10",
+            "lastReviewedAt": "2026-12-16",
             "rationale": "Primary documentation was reviewed, but the mode-dependent partial conclusion is retained without current-host/live acceptance.",
             "evidenceRefs": [
               "codex.review.conservative.2026-07-28",
@@ -5951,7 +5951,7 @@
           ],
           "reviewState": {
             "status": "conservative_retained",
-            "lastReviewedAt": "2026-11-10",
+            "lastReviewedAt": "2026-12-16",
             "rationale": "Primary documentation was reviewed, but the mode-dependent partial conclusion is retained without current-host/live acceptance.",
             "evidenceRefs": [
               "codex.review.conservative.2026-07-28",
@@ -6095,7 +6095,7 @@
           ],
           "reviewState": {
             "status": "conservative_retained",
-            "lastReviewedAt": "2026-11-10",
+            "lastReviewedAt": "2026-12-16",
             "rationale": "Existing conclusion was retained or downgraded because capability-specific behavioral acceptance is absent.",
             "evidenceRefs": [
               "codex.review.conservative.2026-07-28",
@@ -6230,7 +6230,7 @@
           ],
           "reviewState": {
             "status": "current",
-            "lastReviewedAt": "2026-11-10",
+            "lastReviewedAt": "2026-12-16",
             "rationale": "Primary documentation was reviewed; no Meta_Kim integration or current-host/live acceptance is inferred.",
             "evidenceRefs": [
               "codex.review.conservative.2026-07-28",
@@ -6316,7 +6316,7 @@
           ],
           "reviewState": {
             "status": "conservative_retained",
-            "lastReviewedAt": "2026-11-10",
+            "lastReviewedAt": "2026-12-16",
             "rationale": "Primary documentation was reviewed, but the mode-dependent partial conclusion is retained without current-host/live acceptance.",
             "evidenceRefs": [
               "codex.review.conservative.2026-07-28",
@@ -6401,7 +6401,7 @@
           ],
           "reviewState": {
             "status": "conservative_retained",
-            "lastReviewedAt": "2026-11-10",
+            "lastReviewedAt": "2026-12-16",
             "rationale": "Existing conclusion was retained or downgraded because capability-specific behavioral acceptance is absent.",
             "evidenceRefs": [
               "codex.review.conservative.2026-07-28",
@@ -6484,7 +6484,7 @@
           ],
           "reviewState": {
             "status": "conservative_retained",
-            "lastReviewedAt": "2026-11-10",
+            "lastReviewedAt": "2026-12-16",
             "rationale": "Existing conclusion was retained or downgraded because capability-specific behavioral acceptance is absent.",
             "evidenceRefs": [
               "codex.review.conservative.2026-07-28",
@@ -6571,7 +6571,7 @@
           ],
           "reviewState": {
             "status": "conservative_retained",
-            "lastReviewedAt": "2026-11-10",
+            "lastReviewedAt": "2026-12-16",
             "rationale": "Existing conclusion was retained or downgraded because capability-specific behavioral acceptance is absent.",
             "evidenceRefs": [
               "codex.review.conservative.2026-07-28",
@@ -6695,7 +6695,7 @@
             "dangerousModes": [],
             "blockedModes": []
           },
-          "notes": "Codex support depends on host mode; subagents require explicit request and hooks require trust review. `npm run discover:global` remains the manual refresh command when a runtime home changes outside Meta_Kim-managed install/update.",
+          "notes": "Codex support depends on host mode; subagents require explicit request and hooks require trust review. `npm run discover:global` remains the manual refresh command when a runtime home changes outside Meta_Kim-managed install/update. Current CLI skill lists may omit descriptions by default; discovery and selection depend on the active client and configuration, and neither proves successful invocation.",
           "runtimeModes": [
             "project_projection",
             "global_install",
@@ -6710,7 +6710,7 @@
           ],
           "reviewState": {
             "status": "current",
-            "lastReviewedAt": "2026-11-10",
+            "lastReviewedAt": "2026-12-16",
             "rationale": "Primary documentation was reviewed; no Meta_Kim integration or current-host/live acceptance is inferred.",
             "evidenceRefs": [
               "codex.review.conservative.2026-07-28",
@@ -6855,7 +6855,7 @@
           ],
           "reviewState": {
             "status": "current",
-            "lastReviewedAt": "2026-11-10",
+            "lastReviewedAt": "2026-12-16",
             "rationale": "Primary documentation was reviewed; no Meta_Kim integration or current-host/live acceptance is inferred.",
             "evidenceRefs": [
               "codex.review.conservative.2026-07-28",
@@ -6997,7 +6997,7 @@
           ],
           "reviewState": {
             "status": "current",
-            "lastReviewedAt": "2026-11-10",
+            "lastReviewedAt": "2026-12-16",
             "rationale": "Primary documentation was reviewed; no Meta_Kim integration or current-host/live acceptance is inferred.",
             "evidenceRefs": [
               "codex.review.conservative.2026-07-28",
@@ -7098,7 +7098,7 @@
           ],
           "reviewState": {
             "status": "conservative_retained",
-            "lastReviewedAt": "2026-11-10",
+            "lastReviewedAt": "2026-12-16",
             "rationale": "Existing conclusion was retained or downgraded because capability-specific behavioral acceptance is absent.",
             "evidenceRefs": [
               "codex.review.conservative.2026-07-28",
@@ -7139,7 +7139,7 @@
           "trigger": {
             "userTrigger": "User explicitly requests agent or a governed task requires it.",
             "autoTrigger": "Meta_Kim may select agent only after Fetch and Thinking identify it as a valid route component.",
-            "configTrigger": "agents.defaults.workspace or agents.list[].workspace in openclaw.json / Meta_Kim template.",
+            "configTrigger": "Current host uses agents.entries.<id>.workspace (or agents.defaults.workspace). Meta_Kim's current template still emits legacy agents.list; current-host compatibility is unverified.",
             "hookTrigger": "None unless the runtime maps it to a lifecycle event."
           },
           "configLocations": {
@@ -7177,7 +7177,7 @@
             "dangerousModes": [],
             "blockedModes": []
           },
-          "notes": "An OpenClaw agent is a workspace/state/session scope; workspace cwd is not a hard sandbox unless sandboxing is configured.",
+          "notes": "An OpenClaw agent is a workspace/state/session scope; workspace cwd is not a hard sandbox unless sandboxing is configured. Current official configuration rejects authored agents.list; the existing Meta_Kim template is a legacy projection with an unresolved compatibility migration.",
           "runtimeModes": [
             "project_projection",
             "global_install",
@@ -7192,8 +7192,8 @@
           ],
           "reviewState": {
             "status": "current",
-            "lastReviewedAt": "2026-11-10",
-            "rationale": "Primary documentation was reviewed; no Meta_Kim integration or current-host/live acceptance is inferred.",
+            "lastReviewedAt": "2026-12-16",
+            "rationale": "Current official host capability documentation and the legacy repository template were compared. The agents.list compatibility gap is recorded; no current-host or live acceptance is inferred.",
             "evidenceRefs": [
               "openclaw.review.conservative.2026-07-28",
               "openclaw.docs.agents.2026-07-28",
@@ -7335,7 +7335,7 @@
           ],
           "reviewState": {
             "status": "conservative_retained",
-            "lastReviewedAt": "2026-11-10",
+            "lastReviewedAt": "2026-12-16",
             "rationale": "Primary documentation was reviewed, but the mode-dependent partial conclusion is retained without current-host/live acceptance.",
             "evidenceRefs": [
               "openclaw.review.conservative.2026-07-28",
@@ -7425,7 +7425,7 @@
           "trigger": {
             "userTrigger": "User explicitly requests custom agent or a governed task requires it.",
             "autoTrigger": "Meta_Kim may select custom agent only after Fetch and Thinking identify it as a valid route component.",
-            "configTrigger": "agents.list[] with workspace/agentDir/bindings.",
+            "configTrigger": "Current host uses agents.entries keyed by agent ID. Meta_Kim still projects legacy agents.list and requires a separate compatibility migration.",
             "hookTrigger": "None unless the runtime maps it to a lifecycle event."
           },
           "configLocations": {
@@ -7463,7 +7463,7 @@
             "dangerousModes": [],
             "blockedModes": []
           },
-          "notes": "Each custom agent needs an isolated workspace and state/session boundary; do not reuse agentDir across agents.",
+          "notes": "Each custom agent needs an isolated workspace and state/session boundary; do not reuse agentDir across agents. Current official configuration rejects authored agents.list; the existing Meta_Kim template is a legacy projection with an unresolved compatibility migration.",
           "runtimeModes": [
             "project_projection",
             "global_install",
@@ -7478,8 +7478,8 @@
           ],
           "reviewState": {
             "status": "current",
-            "lastReviewedAt": "2026-11-10",
-            "rationale": "Primary documentation was reviewed; no Meta_Kim integration or current-host/live acceptance is inferred.",
+            "lastReviewedAt": "2026-12-16",
+            "rationale": "Current official host capability documentation and the legacy repository template were compared. The agents.list compatibility gap is recorded; no current-host or live acceptance is inferred.",
             "evidenceRefs": [
               "openclaw.review.conservative.2026-07-28",
               "openclaw.docs.agents.2026-07-28",
@@ -7623,7 +7623,7 @@
           ],
           "reviewState": {
             "status": "current",
-            "lastReviewedAt": "2026-11-10",
+            "lastReviewedAt": "2026-12-16",
             "rationale": "Primary documentation was reviewed; no Meta_Kim integration or current-host/live acceptance is inferred.",
             "evidenceRefs": [
               "openclaw.review.conservative.2026-07-28",
@@ -7766,7 +7766,7 @@
           ],
           "reviewState": {
             "status": "conservative_retained",
-            "lastReviewedAt": "2026-11-10",
+            "lastReviewedAt": "2026-12-16",
             "rationale": "Primary documentation was reviewed, but the mode-dependent partial conclusion is retained without current-host/live acceptance.",
             "evidenceRefs": [
               "openclaw.review.conservative.2026-07-28",
@@ -7909,7 +7909,7 @@
           ],
           "reviewState": {
             "status": "conservative_retained",
-            "lastReviewedAt": "2026-11-10",
+            "lastReviewedAt": "2026-12-16",
             "rationale": "Primary documentation was reviewed, but the mode-dependent partial conclusion is retained without current-host/live acceptance.",
             "evidenceRefs": [
               "openclaw.review.conservative.2026-07-28",
@@ -8039,7 +8039,7 @@
             ],
             "blockedModes": []
           },
-          "notes": "Meta_Kim has a managed lifecycle memory hook; it does not yet install a typed plugin tool-blocking adapter.",
+          "notes": "Meta_Kim has a managed lifecycle memory hook, but no verified typed plugin tool-blocking adapter. Internal lifecycle events are distinct from before_tool_call/requireApproval plugin interception.",
           "runtimeModes": [
             "project_projection",
             "global_install",
@@ -8054,7 +8054,7 @@
           ],
           "reviewState": {
             "status": "current",
-            "lastReviewedAt": "2026-11-10",
+            "lastReviewedAt": "2026-12-16",
             "rationale": "Primary documentation was reviewed; no Meta_Kim integration or current-host/live acceptance is inferred.",
             "evidenceRefs": [
               "openclaw.review.conservative.2026-07-28",
@@ -8197,7 +8197,7 @@
           ],
           "reviewState": {
             "status": "conservative_retained",
-            "lastReviewedAt": "2026-11-10",
+            "lastReviewedAt": "2026-12-16",
             "rationale": "Primary documentation was reviewed, but the mode-dependent partial conclusion is retained without current-host/live acceptance.",
             "evidenceRefs": [
               "openclaw.review.conservative.2026-07-28",
@@ -8339,7 +8339,7 @@
           ],
           "reviewState": {
             "status": "current",
-            "lastReviewedAt": "2026-11-10",
+            "lastReviewedAt": "2026-12-16",
             "rationale": "Primary documentation was reviewed; no Meta_Kim integration or current-host/live acceptance is inferred.",
             "evidenceRefs": [
               "openclaw.review.conservative.2026-07-28",
@@ -8477,7 +8477,7 @@
           ],
           "reviewState": {
             "status": "current",
-            "lastReviewedAt": "2026-11-10",
+            "lastReviewedAt": "2026-12-16",
             "rationale": "Primary documentation was reviewed; no Meta_Kim integration or current-host/live acceptance is inferred.",
             "evidenceRefs": [
               "openclaw.review.conservative.2026-07-28",
@@ -8613,7 +8613,7 @@
           ],
           "reviewState": {
             "status": "current",
-            "lastReviewedAt": "2026-11-10",
+            "lastReviewedAt": "2026-12-16",
             "rationale": "Primary documentation was reviewed; no Meta_Kim integration or current-host/live acceptance is inferred.",
             "evidenceRefs": [
               "openclaw.review.conservative.2026-07-28",
@@ -8751,7 +8751,7 @@
           ],
           "reviewState": {
             "status": "conservative_retained",
-            "lastReviewedAt": "2026-11-10",
+            "lastReviewedAt": "2026-12-16",
             "rationale": "Existing conclusion was retained or downgraded because capability-specific behavioral acceptance is absent.",
             "evidenceRefs": [
               "openclaw.review.conservative.2026-07-28",
@@ -8887,7 +8887,7 @@
           ],
           "reviewState": {
             "status": "conservative_retained",
-            "lastReviewedAt": "2026-11-10",
+            "lastReviewedAt": "2026-12-16",
             "rationale": "Primary documentation was reviewed, but the mode-dependent partial conclusion is retained without current-host/live acceptance.",
             "evidenceRefs": [
               "openclaw.review.conservative.2026-07-28",
@@ -9019,7 +9019,7 @@
           ],
           "reviewState": {
             "status": "conservative_retained",
-            "lastReviewedAt": "2026-11-10",
+            "lastReviewedAt": "2026-12-16",
             "rationale": "Primary documentation was reviewed, but the mode-dependent partial conclusion is retained without current-host/live acceptance.",
             "evidenceRefs": [
               "openclaw.review.conservative.2026-07-28",
@@ -9102,7 +9102,7 @@
           ],
           "reviewState": {
             "status": "conservative_retained",
-            "lastReviewedAt": "2026-11-10",
+            "lastReviewedAt": "2026-12-16",
             "rationale": "Primary documentation was reviewed, but the mode-dependent partial conclusion is retained without current-host/live acceptance.",
             "evidenceRefs": [
               "openclaw.review.conservative.2026-07-28",
@@ -9187,7 +9187,7 @@
           ],
           "reviewState": {
             "status": "conservative_retained",
-            "lastReviewedAt": "2026-11-10",
+            "lastReviewedAt": "2026-12-16",
             "rationale": "Existing conclusion was retained or downgraded because capability-specific behavioral acceptance is absent.",
             "evidenceRefs": [
               "openclaw.review.conservative.2026-07-28",
@@ -9270,7 +9270,7 @@
           ],
           "reviewState": {
             "status": "conservative_retained",
-            "lastReviewedAt": "2026-11-10",
+            "lastReviewedAt": "2026-12-16",
             "rationale": "Existing conclusion was retained or downgraded because capability-specific behavioral acceptance is absent.",
             "evidenceRefs": [
               "openclaw.review.conservative.2026-07-28",
@@ -9354,7 +9354,7 @@
           ],
           "reviewState": {
             "status": "conservative_retained",
-            "lastReviewedAt": "2026-11-10",
+            "lastReviewedAt": "2026-12-16",
             "rationale": "Primary documentation verifies a host surface, but scope or runtime mode remains partial without current-host/live acceptance.",
             "evidenceRefs": [
               "openclaw.review.conservative.2026-07-28",
@@ -9438,7 +9438,7 @@
           ],
           "reviewState": {
             "status": "conservative_retained",
-            "lastReviewedAt": "2026-11-10",
+            "lastReviewedAt": "2026-12-16",
             "rationale": "Primary documentation was reviewed, but the mode-dependent partial conclusion is retained without current-host/live acceptance.",
             "evidenceRefs": [
               "openclaw.review.conservative.2026-07-28",
@@ -9539,7 +9539,7 @@
           ],
           "reviewState": {
             "status": "conservative_retained",
-            "lastReviewedAt": "2026-11-10",
+            "lastReviewedAt": "2026-12-16",
             "rationale": "Primary documentation was reviewed, but the mode-dependent partial conclusion is retained without current-host/live acceptance.",
             "evidenceRefs": [
               "openclaw.review.conservative.2026-07-28",
@@ -9681,7 +9681,7 @@
           ],
           "reviewState": {
             "status": "conservative_retained",
-            "lastReviewedAt": "2026-11-10",
+            "lastReviewedAt": "2026-12-16",
             "rationale": "Existing conclusion was retained or downgraded because capability-specific behavioral acceptance is absent.",
             "evidenceRefs": [
               "openclaw.review.conservative.2026-07-28",
@@ -9814,7 +9814,7 @@
           ],
           "reviewState": {
             "status": "current",
-            "lastReviewedAt": "2026-11-10",
+            "lastReviewedAt": "2026-12-16",
             "rationale": "Primary documentation was reviewed; no Meta_Kim integration or current-host/live acceptance is inferred.",
             "evidenceRefs": [
               "openclaw.review.conservative.2026-07-28",
@@ -9898,7 +9898,7 @@
           ],
           "reviewState": {
             "status": "conservative_retained",
-            "lastReviewedAt": "2026-11-10",
+            "lastReviewedAt": "2026-12-16",
             "rationale": "Primary documentation was reviewed, but the mode-dependent partial conclusion is retained without current-host/live acceptance.",
             "evidenceRefs": [
               "openclaw.review.conservative.2026-07-28",
@@ -9981,7 +9981,7 @@
           ],
           "reviewState": {
             "status": "conservative_retained",
-            "lastReviewedAt": "2026-11-10",
+            "lastReviewedAt": "2026-12-16",
             "rationale": "Existing conclusion was retained or downgraded because capability-specific behavioral acceptance is absent.",
             "evidenceRefs": [
               "openclaw.review.conservative.2026-07-28",
@@ -10062,7 +10062,7 @@
           ],
           "reviewState": {
             "status": "conservative_retained",
-            "lastReviewedAt": "2026-11-10",
+            "lastReviewedAt": "2026-12-16",
             "rationale": "Existing conclusion was retained or downgraded because capability-specific behavioral acceptance is absent.",
             "evidenceRefs": [
               "openclaw.review.conservative.2026-07-28",
@@ -10147,7 +10147,7 @@
           ],
           "reviewState": {
             "status": "conservative_retained",
-            "lastReviewedAt": "2026-11-10",
+            "lastReviewedAt": "2026-12-16",
             "rationale": "Existing conclusion was retained or downgraded because capability-specific behavioral acceptance is absent.",
             "evidenceRefs": [
               "openclaw.review.conservative.2026-07-28",
@@ -10284,7 +10284,7 @@
           ],
           "reviewState": {
             "status": "current",
-            "lastReviewedAt": "2026-11-10",
+            "lastReviewedAt": "2026-12-16",
             "rationale": "Primary documentation was reviewed; no Meta_Kim integration or current-host/live acceptance is inferred.",
             "evidenceRefs": [
               "openclaw.review.conservative.2026-07-28",
@@ -10427,7 +10427,7 @@
           ],
           "reviewState": {
             "status": "conservative_retained",
-            "lastReviewedAt": "2026-11-10",
+            "lastReviewedAt": "2026-12-16",
             "rationale": "Primary documentation was reviewed, but the mode-dependent partial conclusion is retained without current-host/live acceptance.",
             "evidenceRefs": [
               "openclaw.review.conservative.2026-07-28",
@@ -10567,7 +10567,7 @@
           ],
           "reviewState": {
             "status": "current",
-            "lastReviewedAt": "2026-11-10",
+            "lastReviewedAt": "2026-12-16",
             "rationale": "Primary documentation was reviewed; no Meta_Kim integration or current-host/live acceptance is inferred.",
             "evidenceRefs": [
               "openclaw.review.conservative.2026-07-28",
@@ -10667,7 +10667,7 @@
           ],
           "reviewState": {
             "status": "conservative_retained",
-            "lastReviewedAt": "2026-11-10",
+            "lastReviewedAt": "2026-12-16",
             "rationale": "Primary documentation was reviewed, but the mode-dependent partial conclusion is retained without current-host/live acceptance.",
             "evidenceRefs": [
               "openclaw.review.conservative.2026-07-28",
@@ -10763,7 +10763,7 @@
           ],
           "reviewState": {
             "status": "current",
-            "lastReviewedAt": "2026-11-10",
+            "lastReviewedAt": "2026-12-16",
             "rationale": "Primary documentation was reviewed; no Meta_Kim integration or current-host/live acceptance is inferred.",
             "evidenceRefs": [
               "cursor.review.conservative.2026-07-28",
@@ -10908,7 +10908,7 @@
           ],
           "reviewState": {
             "status": "current",
-            "lastReviewedAt": "2026-11-10",
+            "lastReviewedAt": "2026-12-16",
             "rationale": "Primary documentation was reviewed; no Meta_Kim integration or current-host/live acceptance is inferred.",
             "evidenceRefs": [
               "cursor.review.conservative.2026-07-28",
@@ -11051,7 +11051,7 @@
           ],
           "reviewState": {
             "status": "current",
-            "lastReviewedAt": "2026-11-10",
+            "lastReviewedAt": "2026-12-16",
             "rationale": "Primary documentation was reviewed; no Meta_Kim integration or current-host/live acceptance is inferred.",
             "evidenceRefs": [
               "cursor.review.conservative.2026-07-28",
@@ -11196,7 +11196,7 @@
           ],
           "reviewState": {
             "status": "conservative_retained",
-            "lastReviewedAt": "2026-11-10",
+            "lastReviewedAt": "2026-12-16",
             "rationale": "Primary documentation was reviewed, but the mode-dependent partial conclusion is retained without current-host/live acceptance.",
             "evidenceRefs": [
               "cursor.review.conservative.2026-07-28",
@@ -11339,7 +11339,7 @@
           ],
           "reviewState": {
             "status": "conservative_retained",
-            "lastReviewedAt": "2026-11-10",
+            "lastReviewedAt": "2026-12-16",
             "rationale": "Primary documentation was reviewed, but the mode-dependent partial conclusion is retained without current-host/live acceptance.",
             "evidenceRefs": [
               "cursor.review.conservative.2026-07-28",
@@ -11484,7 +11484,7 @@
           ],
           "reviewState": {
             "status": "current",
-            "lastReviewedAt": "2026-11-10",
+            "lastReviewedAt": "2026-12-16",
             "rationale": "Primary documentation verifies the host surface; no Meta_Kim integration or current-host/live acceptance is inferred.",
             "evidenceRefs": [
               "cursor.review.conservative.2026-07-28",
@@ -11631,7 +11631,7 @@
           ],
           "reviewState": {
             "status": "current",
-            "lastReviewedAt": "2026-11-10",
+            "lastReviewedAt": "2026-12-16",
             "rationale": "Primary documentation was reviewed; no Meta_Kim integration or current-host/live acceptance is inferred.",
             "evidenceRefs": [
               "cursor.review.conservative.2026-07-28",
@@ -11774,7 +11774,7 @@
           ],
           "reviewState": {
             "status": "current",
-            "lastReviewedAt": "2026-11-10",
+            "lastReviewedAt": "2026-12-16",
             "rationale": "Primary documentation was reviewed; no Meta_Kim integration or current-host/live acceptance is inferred.",
             "evidenceRefs": [
               "cursor.review.conservative.2026-07-28",
@@ -11916,7 +11916,7 @@
           ],
           "reviewState": {
             "status": "conservative_retained",
-            "lastReviewedAt": "2026-11-10",
+            "lastReviewedAt": "2026-12-16",
             "rationale": "Primary documentation was reviewed, but the mode-dependent partial conclusion is retained without current-host/live acceptance.",
             "evidenceRefs": [
               "cursor.review.conservative.2026-07-28",
@@ -12054,7 +12054,7 @@
           ],
           "reviewState": {
             "status": "current",
-            "lastReviewedAt": "2026-11-10",
+            "lastReviewedAt": "2026-12-16",
             "rationale": "Primary documentation was reviewed; no Meta_Kim integration or current-host/live acceptance is inferred.",
             "evidenceRefs": [
               "cursor.review.conservative.2026-07-28",
@@ -12190,7 +12190,7 @@
           ],
           "reviewState": {
             "status": "current",
-            "lastReviewedAt": "2026-11-10",
+            "lastReviewedAt": "2026-12-16",
             "rationale": "Primary documentation was reviewed; no Meta_Kim integration or current-host/live acceptance is inferred.",
             "evidenceRefs": [
               "cursor.review.conservative.2026-07-28",
@@ -12326,7 +12326,7 @@
           ],
           "reviewState": {
             "status": "conservative_retained",
-            "lastReviewedAt": "2026-11-10",
+            "lastReviewedAt": "2026-12-16",
             "rationale": "Primary documentation was reviewed, but the mode-dependent partial conclusion is retained without current-host/live acceptance.",
             "evidenceRefs": [
               "cursor.review.conservative.2026-07-28",
@@ -12464,7 +12464,7 @@
           ],
           "reviewState": {
             "status": "conservative_retained",
-            "lastReviewedAt": "2026-11-10",
+            "lastReviewedAt": "2026-12-16",
             "rationale": "Primary documentation verifies a host surface, but scope or runtime mode remains partial without current-host/live acceptance.",
             "evidenceRefs": [
               "cursor.review.conservative.2026-07-28",
@@ -12588,7 +12588,7 @@
               "unverified"
             ]
           },
-          "notes": "Cursor remains a compatible formal projection; unknown capability claims need strict Cursor test evidence before being treated as native.",
+          "notes": "Cursor remains a compatible formal projection; unknown capability claims need strict Cursor test evidence before being treated as native. The old CLI documentation now redirects to Terminal UI; legacy Cursor CLI noninteractive write behavior was not re-established.",
           "runtimeModes": [
             "interactive_host"
           ],
@@ -12598,8 +12598,8 @@
           ],
           "reviewState": {
             "status": "conservative_retained",
-            "lastReviewedAt": "2026-11-10",
-            "rationale": "Primary documentation verifies a host surface, but scope or runtime mode remains partial without current-host/live acceptance.",
+            "lastReviewedAt": "2026-12-16",
+            "rationale": "Historical Cursor mode-transition evidence is retained with current redirect limits. The migrated CLI URL does not re-establish legacy noninteractive write behavior; partial scope and unaccepted execution remain unchanged.",
             "evidenceRefs": [
               "cursor.review.conservative.2026-07-28",
               "cursor.docs.permissions.2026-07-28"
@@ -12673,7 +12673,7 @@
               "unverified"
             ]
           },
-          "notes": "Cursor remains a compatible formal projection; unknown capability claims need strict Cursor test evidence before being treated as native.",
+          "notes": "Cursor remains a compatible formal projection; unknown capability claims need strict Cursor test evidence before being treated as native. The old CLI documentation now redirects to Terminal UI; legacy Cursor CLI noninteractive write behavior was not re-established.",
           "runtimeModes": [
             "interactive_host"
           ],
@@ -12683,8 +12683,8 @@
           ],
           "reviewState": {
             "status": "conservative_retained",
-            "lastReviewedAt": "2026-11-10",
-            "rationale": "Primary documentation verifies a host surface, but scope or runtime mode remains partial without current-host/live acceptance.",
+            "lastReviewedAt": "2026-12-16",
+            "rationale": "Historical Cursor mode-transition evidence is retained with current redirect limits. The migrated CLI URL does not re-establish legacy noninteractive write behavior; partial scope and unaccepted execution remain unchanged.",
             "evidenceRefs": [
               "cursor.review.conservative.2026-07-28",
               "cursor.docs.permissions.2026-07-28"
@@ -12768,7 +12768,7 @@
           ],
           "reviewState": {
             "status": "current",
-            "lastReviewedAt": "2026-11-10",
+            "lastReviewedAt": "2026-12-16",
             "rationale": "Cursor 2.4 primary changelog verifies the host Ask Question surface; no Meta_Kim or product execution acceptance is inferred.",
             "evidenceRefs": [
               "cursor.review.conservative.2026-07-28",
@@ -12851,7 +12851,7 @@
           ],
           "reviewState": {
             "status": "conservative_retained",
-            "lastReviewedAt": "2026-11-10",
+            "lastReviewedAt": "2026-12-16",
             "rationale": "Existing conclusion was retained or downgraded because capability-specific behavioral acceptance is absent.",
             "evidenceRefs": [
               "cursor.review.conservative.2026-07-28",
@@ -12937,7 +12937,7 @@
           ],
           "reviewState": {
             "status": "conservative_retained",
-            "lastReviewedAt": "2026-11-10",
+            "lastReviewedAt": "2026-12-16",
             "rationale": "Primary documentation verifies a host surface, but scope or runtime mode remains partial without current-host/live acceptance.",
             "evidenceRefs": [
               "cursor.review.conservative.2026-07-28",
@@ -13023,7 +13023,7 @@
           ],
           "reviewState": {
             "status": "current",
-            "lastReviewedAt": "2026-11-10",
+            "lastReviewedAt": "2026-12-16",
             "rationale": "Primary documentation verifies the host surface; no Meta_Kim integration or current-host/live acceptance is inferred.",
             "evidenceRefs": [
               "cursor.review.conservative.2026-07-28",
@@ -13124,7 +13124,7 @@
           ],
           "reviewState": {
             "status": "conservative_retained",
-            "lastReviewedAt": "2026-11-10",
+            "lastReviewedAt": "2026-12-16",
             "rationale": "Primary documentation was reviewed, but the mode-dependent partial conclusion is retained without current-host/live acceptance.",
             "evidenceRefs": [
               "cursor.review.conservative.2026-07-28",
@@ -13266,7 +13266,7 @@
           ],
           "reviewState": {
             "status": "conservative_retained",
-            "lastReviewedAt": "2026-11-10",
+            "lastReviewedAt": "2026-12-16",
             "rationale": "Existing conclusion was retained or downgraded because capability-specific behavioral acceptance is absent.",
             "evidenceRefs": [
               "cursor.review.conservative.2026-07-28",
@@ -13399,7 +13399,7 @@
           ],
           "reviewState": {
             "status": "current",
-            "lastReviewedAt": "2026-11-10",
+            "lastReviewedAt": "2026-12-16",
             "rationale": "Primary documentation was reviewed; no Meta_Kim integration or current-host/live acceptance is inferred.",
             "evidenceRefs": [
               "cursor.review.conservative.2026-07-28",
@@ -13482,7 +13482,7 @@
           ],
           "reviewState": {
             "status": "conservative_retained",
-            "lastReviewedAt": "2026-11-10",
+            "lastReviewedAt": "2026-12-16",
             "rationale": "Existing conclusion was retained or downgraded because capability-specific behavioral acceptance is absent.",
             "evidenceRefs": [
               "cursor.review.conservative.2026-07-28",
@@ -13563,7 +13563,7 @@
           ],
           "reviewState": {
             "status": "conservative_retained",
-            "lastReviewedAt": "2026-11-10",
+            "lastReviewedAt": "2026-12-16",
             "rationale": "Existing conclusion was retained or downgraded because capability-specific behavioral acceptance is absent.",
             "evidenceRefs": [
               "cursor.review.conservative.2026-07-28",
@@ -13644,7 +13644,7 @@
           ],
           "reviewState": {
             "status": "conservative_retained",
-            "lastReviewedAt": "2026-11-10",
+            "lastReviewedAt": "2026-12-16",
             "rationale": "Existing conclusion was retained or downgraded because capability-specific behavioral acceptance is absent.",
             "evidenceRefs": [
               "cursor.review.conservative.2026-07-28",
@@ -13729,7 +13729,7 @@
           ],
           "reviewState": {
             "status": "conservative_retained",
-            "lastReviewedAt": "2026-11-10",
+            "lastReviewedAt": "2026-12-16",
             "rationale": "Existing conclusion was retained or downgraded because capability-specific behavioral acceptance is absent.",
             "evidenceRefs": [
               "cursor.review.conservative.2026-07-28",
@@ -13866,7 +13866,7 @@
           ],
           "reviewState": {
             "status": "conservative_retained",
-            "lastReviewedAt": "2026-11-10",
+            "lastReviewedAt": "2026-12-16",
             "rationale": "Primary documentation was reviewed, but the mode-dependent partial conclusion is retained without current-host/live acceptance.",
             "evidenceRefs": [
               "cursor.review.conservative.2026-07-28",
@@ -14011,7 +14011,7 @@
           ],
           "reviewState": {
             "status": "current",
-            "lastReviewedAt": "2026-11-10",
+            "lastReviewedAt": "2026-12-16",
             "rationale": "Primary documentation verifies the host surface; no Meta_Kim integration or current-host/live acceptance is inferred.",
             "evidenceRefs": [
               "cursor.review.conservative.2026-07-28",
@@ -14151,7 +14151,7 @@
           ],
           "reviewState": {
             "status": "current",
-            "lastReviewedAt": "2026-11-10",
+            "lastReviewedAt": "2026-12-16",
             "rationale": "Primary documentation was reviewed; no Meta_Kim integration or current-host/live acceptance is inferred.",
             "evidenceRefs": [
               "cursor.review.conservative.2026-07-28",
@@ -14251,7 +14251,7 @@
           ],
           "reviewState": {
             "status": "conservative_retained",
-            "lastReviewedAt": "2026-11-10",
+            "lastReviewedAt": "2026-12-16",
             "rationale": "Primary documentation was reviewed, but the mode-dependent partial conclusion is retained without current-host/live acceptance.",
             "evidenceRefs": [
               "cursor.review.conservative.2026-07-28",
@@ -14426,7 +14426,7 @@
           ],
           "reviewState": {
             "status": "current",
-            "lastReviewedAt": "2026-11-10",
+            "lastReviewedAt": "2026-12-16",
             "rationale": "Official schemas and source projection reviewed; no live or model-quality evidence inferred.",
             "evidenceRefs": [
               "gemini.review.native-projection.2026-11-10",
@@ -14575,7 +14575,7 @@
           ],
           "reviewState": {
             "status": "current",
-            "lastReviewedAt": "2026-11-10",
+            "lastReviewedAt": "2026-12-16",
             "rationale": "Official schemas and source projection reviewed; no live or model-quality evidence inferred.",
             "evidenceRefs": [
               "gemini.review.native-projection.2026-11-10",
@@ -14724,7 +14724,7 @@
           ],
           "reviewState": {
             "status": "current",
-            "lastReviewedAt": "2026-11-10",
+            "lastReviewedAt": "2026-12-16",
             "rationale": "Official schemas and source projection reviewed; no live or model-quality evidence inferred.",
             "evidenceRefs": [
               "gemini.review.native-projection.2026-11-10",
@@ -14873,7 +14873,7 @@
           ],
           "reviewState": {
             "status": "current",
-            "lastReviewedAt": "2026-11-10",
+            "lastReviewedAt": "2026-12-16",
             "rationale": "Official schemas and source projection reviewed; no live or model-quality evidence inferred.",
             "evidenceRefs": [
               "gemini.review.native-projection.2026-11-10",
@@ -15010,7 +15010,7 @@
           ],
           "reviewState": {
             "status": "current",
-            "lastReviewedAt": "2026-11-10",
+            "lastReviewedAt": "2026-12-16",
             "rationale": "Official schemas and source projection reviewed; no live or model-quality evidence inferred.",
             "evidenceRefs": [
               "gemini.review.native-projection.2026-11-10"
@@ -15145,7 +15145,7 @@
           ],
           "reviewState": {
             "status": "current",
-            "lastReviewedAt": "2026-11-10",
+            "lastReviewedAt": "2026-12-16",
             "rationale": "Official schemas and source projection reviewed; no live or model-quality evidence inferred.",
             "evidenceRefs": [
               "gemini.review.native-projection.2026-11-10"
@@ -15292,7 +15292,7 @@
           ],
           "reviewState": {
             "status": "current",
-            "lastReviewedAt": "2026-11-10",
+            "lastReviewedAt": "2026-12-16",
             "rationale": "Official schemas and source projection reviewed; no live or model-quality evidence inferred.",
             "evidenceRefs": [
               "gemini.review.native-projection.2026-11-10",
@@ -15441,7 +15441,7 @@
           ],
           "reviewState": {
             "status": "current",
-            "lastReviewedAt": "2026-11-10",
+            "lastReviewedAt": "2026-12-16",
             "rationale": "Official schemas and source projection reviewed; no live or model-quality evidence inferred.",
             "evidenceRefs": [
               "gemini.review.native-projection.2026-11-10",
@@ -15578,7 +15578,7 @@
           ],
           "reviewState": {
             "status": "current",
-            "lastReviewedAt": "2026-11-10",
+            "lastReviewedAt": "2026-12-16",
             "rationale": "Official schemas and source projection reviewed; no live or model-quality evidence inferred.",
             "evidenceRefs": [
               "gemini.review.native-projection.2026-11-10"
@@ -15713,7 +15713,7 @@
           ],
           "reviewState": {
             "status": "current",
-            "lastReviewedAt": "2026-11-10",
+            "lastReviewedAt": "2026-12-16",
             "rationale": "Official schemas and source projection reviewed; no live or model-quality evidence inferred.",
             "evidenceRefs": [
               "gemini.review.native-projection.2026-11-10"
@@ -15848,7 +15848,7 @@
           ],
           "reviewState": {
             "status": "current",
-            "lastReviewedAt": "2026-11-10",
+            "lastReviewedAt": "2026-12-16",
             "rationale": "Official schemas and source projection reviewed; no live or model-quality evidence inferred.",
             "evidenceRefs": [
               "gemini.review.native-projection.2026-11-10"
@@ -15983,7 +15983,7 @@
           ],
           "reviewState": {
             "status": "current",
-            "lastReviewedAt": "2026-11-10",
+            "lastReviewedAt": "2026-12-16",
             "rationale": "Official schemas and source projection reviewed; no live or model-quality evidence inferred.",
             "evidenceRefs": [
               "gemini.review.native-projection.2026-11-10"
@@ -16118,7 +16118,7 @@
           ],
           "reviewState": {
             "status": "current",
-            "lastReviewedAt": "2026-11-10",
+            "lastReviewedAt": "2026-12-16",
             "rationale": "Official schemas and source projection reviewed; no live or model-quality evidence inferred.",
             "evidenceRefs": [
               "gemini.review.native-projection.2026-11-10"
@@ -16253,7 +16253,7 @@
           ],
           "reviewState": {
             "status": "current",
-            "lastReviewedAt": "2026-11-10",
+            "lastReviewedAt": "2026-12-16",
             "rationale": "Official schemas and source projection reviewed; no live or model-quality evidence inferred.",
             "evidenceRefs": [
               "gemini.review.native-projection.2026-11-10"
@@ -16388,7 +16388,7 @@
           ],
           "reviewState": {
             "status": "current",
-            "lastReviewedAt": "2026-11-10",
+            "lastReviewedAt": "2026-12-16",
             "rationale": "Official schemas and source projection reviewed; no live or model-quality evidence inferred.",
             "evidenceRefs": [
               "gemini.review.native-projection.2026-11-10"
@@ -16523,7 +16523,7 @@
           ],
           "reviewState": {
             "status": "current",
-            "lastReviewedAt": "2026-11-10",
+            "lastReviewedAt": "2026-12-16",
             "rationale": "Official schemas and source projection reviewed; no live or model-quality evidence inferred.",
             "evidenceRefs": [
               "gemini.review.native-projection.2026-11-10"
@@ -16658,7 +16658,7 @@
           ],
           "reviewState": {
             "status": "current",
-            "lastReviewedAt": "2026-11-10",
+            "lastReviewedAt": "2026-12-16",
             "rationale": "Official schemas and source projection reviewed; no live or model-quality evidence inferred.",
             "evidenceRefs": [
               "gemini.review.native-projection.2026-11-10"
@@ -16793,7 +16793,7 @@
           ],
           "reviewState": {
             "status": "current",
-            "lastReviewedAt": "2026-11-10",
+            "lastReviewedAt": "2026-12-16",
             "rationale": "Official schemas and source projection reviewed; no live or model-quality evidence inferred.",
             "evidenceRefs": [
               "gemini.review.native-projection.2026-11-10"
@@ -16928,7 +16928,7 @@
           ],
           "reviewState": {
             "status": "current",
-            "lastReviewedAt": "2026-11-10",
+            "lastReviewedAt": "2026-12-16",
             "rationale": "Official schemas and source projection reviewed; no live or model-quality evidence inferred.",
             "evidenceRefs": [
               "gemini.review.native-projection.2026-11-10"
@@ -17063,7 +17063,7 @@
           ],
           "reviewState": {
             "status": "current",
-            "lastReviewedAt": "2026-11-10",
+            "lastReviewedAt": "2026-12-16",
             "rationale": "Official schemas and source projection reviewed; no live or model-quality evidence inferred.",
             "evidenceRefs": [
               "gemini.review.native-projection.2026-11-10"
@@ -17198,7 +17198,7 @@
           ],
           "reviewState": {
             "status": "current",
-            "lastReviewedAt": "2026-11-10",
+            "lastReviewedAt": "2026-12-16",
             "rationale": "Official schemas and source projection reviewed; no live or model-quality evidence inferred.",
             "evidenceRefs": [
               "gemini.review.native-projection.2026-11-10"
@@ -17345,7 +17345,7 @@
           ],
           "reviewState": {
             "status": "current",
-            "lastReviewedAt": "2026-11-10",
+            "lastReviewedAt": "2026-12-16",
             "rationale": "Official schemas and source projection reviewed; no live or model-quality evidence inferred.",
             "evidenceRefs": [
               "gemini.review.native-projection.2026-11-10",
@@ -17494,7 +17494,7 @@
           ],
           "reviewState": {
             "status": "current",
-            "lastReviewedAt": "2026-11-10",
+            "lastReviewedAt": "2026-12-16",
             "rationale": "Official schemas and source projection reviewed; no live or model-quality evidence inferred.",
             "evidenceRefs": [
               "gemini.review.native-projection.2026-11-10",
@@ -17637,7 +17637,7 @@
           ],
           "reviewState": {
             "status": "current",
-            "lastReviewedAt": "2026-11-10",
+            "lastReviewedAt": "2026-12-16",
             "rationale": "Official schemas and source projection reviewed; no live or model-quality evidence inferred.",
             "evidenceRefs": [
               "gemini.review.native-projection.2026-11-10",
@@ -17779,7 +17779,7 @@
           ],
           "reviewState": {
             "status": "current",
-            "lastReviewedAt": "2026-11-10",
+            "lastReviewedAt": "2026-12-16",
             "rationale": "Official schemas and source projection reviewed; no live or model-quality evidence inferred.",
             "evidenceRefs": [
               "gemini.review.native-projection.2026-11-10",
@@ -17915,7 +17915,7 @@
           ],
           "reviewState": {
             "status": "current",
-            "lastReviewedAt": "2026-11-10",
+            "lastReviewedAt": "2026-12-16",
             "rationale": "Official schemas and source projection reviewed; no live or model-quality evidence inferred.",
             "evidenceRefs": [
               "gemini.review.native-projection.2026-11-10"
@@ -18062,7 +18062,7 @@
           ],
           "reviewState": {
             "status": "current",
-            "lastReviewedAt": "2026-11-10",
+            "lastReviewedAt": "2026-12-16",
             "rationale": "Official schemas and source projection reviewed; no live or model-quality evidence inferred.",
             "evidenceRefs": [
               "gemini.review.native-projection.2026-11-10",
@@ -18211,7 +18211,7 @@
           ],
           "reviewState": {
             "status": "current",
-            "lastReviewedAt": "2026-11-10",
+            "lastReviewedAt": "2026-12-16",
             "rationale": "Official schemas and source projection reviewed; no live or model-quality evidence inferred.",
             "evidenceRefs": [
               "gemini.review.native-projection.2026-11-10",
@@ -18360,7 +18360,7 @@
           ],
           "reviewState": {
             "status": "current",
-            "lastReviewedAt": "2026-11-10",
+            "lastReviewedAt": "2026-12-16",
             "rationale": "Official schemas and source projection reviewed; no live or model-quality evidence inferred.",
             "evidenceRefs": [
               "gemini.review.native-projection.2026-11-10",
@@ -18497,7 +18497,7 @@
           ],
           "reviewState": {
             "status": "current",
-            "lastReviewedAt": "2026-11-10",
+            "lastReviewedAt": "2026-12-16",
             "rationale": "Official schemas and source projection reviewed; no live or model-quality evidence inferred.",
             "evidenceRefs": [
               "gemini.review.native-projection.2026-11-10"
@@ -18650,7 +18650,7 @@
           ],
           "reviewState": {
             "status": "current",
-            "lastReviewedAt": "2026-11-10",
+            "lastReviewedAt": "2026-12-16",
             "rationale": "Official schemas and source projection reviewed; no live or model-quality evidence inferred.",
             "evidenceRefs": [
               "zcode.review.native-projection.2026-11-10",
@@ -18799,7 +18799,7 @@
           ],
           "reviewState": {
             "status": "current",
-            "lastReviewedAt": "2026-11-10",
+            "lastReviewedAt": "2026-12-16",
             "rationale": "Official schemas and source projection reviewed; no live or model-quality evidence inferred.",
             "evidenceRefs": [
               "zcode.review.native-projection.2026-11-10",
@@ -18948,7 +18948,7 @@
           ],
           "reviewState": {
             "status": "current",
-            "lastReviewedAt": "2026-11-10",
+            "lastReviewedAt": "2026-12-16",
             "rationale": "Official schemas and source projection reviewed; no live or model-quality evidence inferred.",
             "evidenceRefs": [
               "zcode.review.native-projection.2026-11-10",
@@ -19097,7 +19097,7 @@
           ],
           "reviewState": {
             "status": "current",
-            "lastReviewedAt": "2026-11-10",
+            "lastReviewedAt": "2026-12-16",
             "rationale": "Official schemas and source projection reviewed; no live or model-quality evidence inferred.",
             "evidenceRefs": [
               "zcode.review.native-projection.2026-11-10",
@@ -19234,7 +19234,7 @@
           ],
           "reviewState": {
             "status": "current",
-            "lastReviewedAt": "2026-11-10",
+            "lastReviewedAt": "2026-12-16",
             "rationale": "Official schemas and source projection reviewed; no live or model-quality evidence inferred.",
             "evidenceRefs": [
               "zcode.review.native-projection.2026-11-10"
@@ -19369,7 +19369,7 @@
           ],
           "reviewState": {
             "status": "current",
-            "lastReviewedAt": "2026-11-10",
+            "lastReviewedAt": "2026-12-16",
             "rationale": "Official schemas and source projection reviewed; no live or model-quality evidence inferred.",
             "evidenceRefs": [
               "zcode.review.native-projection.2026-11-10"
@@ -19516,7 +19516,7 @@
           ],
           "reviewState": {
             "status": "current",
-            "lastReviewedAt": "2026-11-10",
+            "lastReviewedAt": "2026-12-16",
             "rationale": "Official schemas and source projection reviewed; no live or model-quality evidence inferred.",
             "evidenceRefs": [
               "zcode.review.native-projection.2026-11-10",
@@ -19665,7 +19665,7 @@
           ],
           "reviewState": {
             "status": "current",
-            "lastReviewedAt": "2026-11-10",
+            "lastReviewedAt": "2026-12-16",
             "rationale": "Official schemas and source projection reviewed; no live or model-quality evidence inferred.",
             "evidenceRefs": [
               "zcode.review.native-projection.2026-11-10",
@@ -19802,7 +19802,7 @@
           ],
           "reviewState": {
             "status": "current",
-            "lastReviewedAt": "2026-11-10",
+            "lastReviewedAt": "2026-12-16",
             "rationale": "Official schemas and source projection reviewed; no live or model-quality evidence inferred.",
             "evidenceRefs": [
               "zcode.review.native-projection.2026-11-10"
@@ -19937,7 +19937,7 @@
           ],
           "reviewState": {
             "status": "current",
-            "lastReviewedAt": "2026-11-10",
+            "lastReviewedAt": "2026-12-16",
             "rationale": "Official schemas and source projection reviewed; no live or model-quality evidence inferred.",
             "evidenceRefs": [
               "zcode.review.native-projection.2026-11-10"
@@ -20072,7 +20072,7 @@
           ],
           "reviewState": {
             "status": "current",
-            "lastReviewedAt": "2026-11-10",
+            "lastReviewedAt": "2026-12-16",
             "rationale": "Official schemas and source projection reviewed; no live or model-quality evidence inferred.",
             "evidenceRefs": [
               "zcode.review.native-projection.2026-11-10"
@@ -20207,7 +20207,7 @@
           ],
           "reviewState": {
             "status": "current",
-            "lastReviewedAt": "2026-11-10",
+            "lastReviewedAt": "2026-12-16",
             "rationale": "Official schemas and source projection reviewed; no live or model-quality evidence inferred.",
             "evidenceRefs": [
               "zcode.review.native-projection.2026-11-10"
@@ -20342,7 +20342,7 @@
           ],
           "reviewState": {
             "status": "current",
-            "lastReviewedAt": "2026-11-10",
+            "lastReviewedAt": "2026-12-16",
             "rationale": "Official schemas and source projection reviewed; no live or model-quality evidence inferred.",
             "evidenceRefs": [
               "zcode.review.native-projection.2026-11-10"
@@ -20477,7 +20477,7 @@
           ],
           "reviewState": {
             "status": "current",
-            "lastReviewedAt": "2026-11-10",
+            "lastReviewedAt": "2026-12-16",
             "rationale": "Official schemas and source projection reviewed; no live or model-quality evidence inferred.",
             "evidenceRefs": [
               "zcode.review.native-projection.2026-11-10"
@@ -20612,7 +20612,7 @@
           ],
           "reviewState": {
             "status": "current",
-            "lastReviewedAt": "2026-11-10",
+            "lastReviewedAt": "2026-12-16",
             "rationale": "Official schemas and source projection reviewed; no live or model-quality evidence inferred.",
             "evidenceRefs": [
               "zcode.review.native-projection.2026-11-10"
@@ -20747,7 +20747,7 @@
           ],
           "reviewState": {
             "status": "current",
-            "lastReviewedAt": "2026-11-10",
+            "lastReviewedAt": "2026-12-16",
             "rationale": "Official schemas and source projection reviewed; no live or model-quality evidence inferred.",
             "evidenceRefs": [
               "zcode.review.native-projection.2026-11-10"
@@ -20882,7 +20882,7 @@
           ],
           "reviewState": {
             "status": "current",
-            "lastReviewedAt": "2026-11-10",
+            "lastReviewedAt": "2026-12-16",
             "rationale": "Official schemas and source projection reviewed; no live or model-quality evidence inferred.",
             "evidenceRefs": [
               "zcode.review.native-projection.2026-11-10"
@@ -21017,7 +21017,7 @@
           ],
           "reviewState": {
             "status": "current",
-            "lastReviewedAt": "2026-11-10",
+            "lastReviewedAt": "2026-12-16",
             "rationale": "Official schemas and source projection reviewed; no live or model-quality evidence inferred.",
             "evidenceRefs": [
               "zcode.review.native-projection.2026-11-10"
@@ -21152,7 +21152,7 @@
           ],
           "reviewState": {
             "status": "current",
-            "lastReviewedAt": "2026-11-10",
+            "lastReviewedAt": "2026-12-16",
             "rationale": "Official schemas and source projection reviewed; no live or model-quality evidence inferred.",
             "evidenceRefs": [
               "zcode.review.native-projection.2026-11-10"
@@ -21287,7 +21287,7 @@
           ],
           "reviewState": {
             "status": "current",
-            "lastReviewedAt": "2026-11-10",
+            "lastReviewedAt": "2026-12-16",
             "rationale": "Official schemas and source projection reviewed; no live or model-quality evidence inferred.",
             "evidenceRefs": [
               "zcode.review.native-projection.2026-11-10"
@@ -21422,7 +21422,7 @@
           ],
           "reviewState": {
             "status": "current",
-            "lastReviewedAt": "2026-11-10",
+            "lastReviewedAt": "2026-12-16",
             "rationale": "Official schemas and source projection reviewed; no live or model-quality evidence inferred.",
             "evidenceRefs": [
               "zcode.review.native-projection.2026-11-10"
@@ -21569,7 +21569,7 @@
           ],
           "reviewState": {
             "status": "current",
-            "lastReviewedAt": "2026-11-10",
+            "lastReviewedAt": "2026-12-16",
             "rationale": "Official schemas and source projection reviewed; no live or model-quality evidence inferred.",
             "evidenceRefs": [
               "zcode.review.native-projection.2026-11-10",
@@ -21718,7 +21718,7 @@
           ],
           "reviewState": {
             "status": "current",
-            "lastReviewedAt": "2026-11-10",
+            "lastReviewedAt": "2026-12-16",
             "rationale": "Official schemas and source projection reviewed; no live or model-quality evidence inferred.",
             "evidenceRefs": [
               "zcode.review.native-projection.2026-11-10",
@@ -21861,7 +21861,7 @@
           ],
           "reviewState": {
             "status": "current",
-            "lastReviewedAt": "2026-11-10",
+            "lastReviewedAt": "2026-12-16",
             "rationale": "Official schemas and source projection reviewed; no live or model-quality evidence inferred.",
             "evidenceRefs": [
               "zcode.review.native-projection.2026-11-10",
@@ -22003,7 +22003,7 @@
           ],
           "reviewState": {
             "status": "current",
-            "lastReviewedAt": "2026-11-10",
+            "lastReviewedAt": "2026-12-16",
             "rationale": "Official schemas and source projection reviewed; no live or model-quality evidence inferred.",
             "evidenceRefs": [
               "zcode.review.native-projection.2026-11-10",
@@ -22139,7 +22139,7 @@
           ],
           "reviewState": {
             "status": "current",
-            "lastReviewedAt": "2026-11-10",
+            "lastReviewedAt": "2026-12-16",
             "rationale": "Official schemas and source projection reviewed; no live or model-quality evidence inferred.",
             "evidenceRefs": [
               "zcode.review.native-projection.2026-11-10"
@@ -22286,7 +22286,7 @@
           ],
           "reviewState": {
             "status": "current",
-            "lastReviewedAt": "2026-11-10",
+            "lastReviewedAt": "2026-12-16",
             "rationale": "Official schemas and source projection reviewed; no live or model-quality evidence inferred.",
             "evidenceRefs": [
               "zcode.review.native-projection.2026-11-10",
@@ -22435,7 +22435,7 @@
           ],
           "reviewState": {
             "status": "current",
-            "lastReviewedAt": "2026-11-10",
+            "lastReviewedAt": "2026-12-16",
             "rationale": "Official schemas and source projection reviewed; no live or model-quality evidence inferred.",
             "evidenceRefs": [
               "zcode.review.native-projection.2026-11-10",
@@ -22584,7 +22584,7 @@
           ],
           "reviewState": {
             "status": "current",
-            "lastReviewedAt": "2026-11-10",
+            "lastReviewedAt": "2026-12-16",
             "rationale": "Official schemas and source projection reviewed; no live or model-quality evidence inferred.",
             "evidenceRefs": [
               "zcode.review.native-projection.2026-11-10",
@@ -22721,7 +22721,7 @@
           ],
           "reviewState": {
             "status": "current",
-            "lastReviewedAt": "2026-11-10",
+            "lastReviewedAt": "2026-12-16",
             "rationale": "Official schemas and source projection reviewed; no live or model-quality evidence inferred.",
             "evidenceRefs": [
               "zcode.review.native-projection.2026-11-10"
@@ -22746,18 +22746,20 @@
       "Register onboard, doctor, and skills verify as verification commands when available.",
       "OpenClaw workspace is the default cwd/context home, not a hard sandbox unless sandboxing is enabled.",
       "Internal hooks automate command/lifecycle events; blocking/canceling tools or messages requires typed plugin hooks.",
-      "Meta_Kim currently installs a lifecycle memory hook, not a typed plugin tool-blocking adapter."
+      "Meta_Kim currently installs a lifecycle memory hook, not a typed plugin tool-blocking adapter.",
+      "The current official roster schema is agents.entries; Meta_Kim's template remains agents.list. Treat the template as a legacy repository projection, not accepted current-host configuration."
     ],
     "cursor": [
       "Do not mark hooks or native choice as native without official or local proof.",
       "Treat Cursor as a compatible formal projection; new Cursor-native claims need strict Cursor test evidence, and can merge only after the evidence passes review.",
       "Cursor subagents under .cursor/agents and hooks under .cursor/hooks.json are official surfaces.",
-      "Cursor arbitrary native choice popup remains unverified; use chat decision card fallback for human choices."
+      "Cursor arbitrary native choice popup remains unverified; use chat decision card fallback for human choices.",
+      "Original Cursor documentation URLs now redirect to pages that distinguish Agents Window/legacy cursor-agent from Terminal UI. Keep .cursor-compatible historical scope; no product-identity equivalence, Terminal UI support or Meta_Kim acceptance is inferred."
     ]
   },
   "claimSchemaVersion": 2,
   "evidenceLedger": "config/runtime-capability-evidence.json",
-  "lastReviewedAt": "2026-11-10",
+  "lastReviewedAt": "2026-12-16",
   "claimSemantics": {
     "hostSupport": "What the runtime host documents or a correlated acceptance artifact proves for one mode.",
     "metaKimIntegration": "What Meta_Kim projects or implements for one mode; repository presence cannot prove behavior.",

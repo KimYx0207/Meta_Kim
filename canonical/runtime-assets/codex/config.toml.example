@@ -12,10 +12,14 @@ sandbox_mode = "workspace-write"
 suppress_unstable_features_warning = true
 
 [features]
-# Enables Codex's native request_user_input surface in Default mode.
+# Compatibility setting; current official documentation did not re-establish this flag.
+# It does not prove request_user_input exists or works in the active host mode.
 # Actual rendering is owned by the active Codex host.
 default_mode_request_user_input = true
 
 [agents]
+# max_threads is a documented legacy alias for max_concurrent_threads_per_session.
 max_threads = 2
+# Compatibility setting; current documentation did not re-establish max_depth.
+# Keep task collision/delegation checks independent of this unverified host limit.
 max_depth = 1

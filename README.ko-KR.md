@@ -420,9 +420,9 @@ node bin/meta-kim.mjs live --project-root "/path/to/your-project"
 | Gemini CLI | `gemini` | Agent, 공유 Skill, 설정과 Hook |
 | ZCode | `zcode` | Agent, Skill, MCP 설정과 선택형 사용자 단위 Hook |
 
-설치 후 작업 프로젝트에서 클라이언트를 다시 열어 설정을 불러오세요. 도구 접근과 모델 권한은 계속 해당 클라이언트가 관리합니다. Meta_Kim의 전역 Hook을 활성화하려면 setup 명령에 `--with-global-hooks`를 추가하세요. ZCode는 사용자 단위 Hook을 읽습니다.
+설치 후 작업 프로젝트에서 클라이언트를 다시 열어 설정을 불러오세요. 도구 접근과 모델 권한은 계속 해당 클라이언트가 관리합니다. Meta_Kim의 전역 Hook을 활성화하려면 setup 명령에 `--with-global-hooks`를 추가하세요. ZCode는 Trust 검토를 마친 작업 공간 Hook도 지원하지만, Meta_Kim은 현재 명시적으로 활성화한 전역 Hook만 설치합니다.
 
-**OpenClaw는 템플릿 연결도 필요합니다.** 설치 과정에서 Agent 워크스페이스와 `openclaw.template.json`을 생성합니다. 기본 위치는 전역 설치의 경우 `~/.openclaw/`, 프로젝트 설치의 경우 해당 프로젝트의 `openclaw/`입니다. 템플릿의 `agents.list`와 `skills.load.extraDirs`를 기존 OpenClaw 설정에 병합하고, 다른 Agent와 디렉터리 및 설정은 보존하세요. gateway를 다시 시작한 뒤 진입 Agent로 `meta-warden`을 선택합니다.
+**OpenClaw 템플릿에는 알려진 호환성 문제가 있습니다.** 설치 과정에서 Agent 워크스페이스와 `openclaw.template.json`을 생성합니다. 기본 위치는 전역 설치의 경우 `~/.openclaw/`, 프로젝트 설치의 경우 해당 프로젝트의 `openclaw/`입니다. 템플릿은 기존 `agents.list` 형식을 사용하지만 현재 OpenClaw 설정은 이 필드를 거부합니다. 그대로 병합하지 말고, 기존 Agent와 디렉터리 및 설정을 보존하면서 `agents.entries`로의 이전과 `skills.load.extraDirs`를 포함한 검증을 별도로 수행해야 합니다. 파일 생성만으로 설치가 정상 작동함을 입증할 수는 없습니다. [알려진 호환성 문제](canonical/runtime-assets/openclaw/DECLARED_GAP.md)를 확인하세요.
 
 **Qoder와 Trae**에는 실험적 연동을 위한 Beta 어댑터 리소스가 포함되어 있습니다. 명시적으로 설정하기 전에는 비활성 상태이며, 추가 `--targets` 선택지가 아닙니다. DeepSeek Harness는 아래의 별도 절차를 사용합니다. 의존 프로젝트의 지원 클라이언트는 해당 상위 프로젝트가 관리합니다.
 

@@ -131,6 +131,7 @@ docs/**
 !docs/images/
 !docs/images/**
 !docs/verification/
+!docs/verification/runtime-evidence-review-20261216.md
 !docs/verification/project-specialization-20261115.md
 !docs/verification/current-research-comparison-20261115.md
 !docs/verification/minimal-compatibility-20261115.md

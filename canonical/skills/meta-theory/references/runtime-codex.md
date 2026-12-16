@@ -51,7 +51,7 @@ If `spawn_agent` is available and meta-theory / governed Meta_Kim activation aut
 - before the live call, show or record `ownerAgent` + owner source + capability/loadout + the native `spawn_agent` task plan; the run-scoped task is an invocation of that owner contract, while `task_name` remains only a lane identifier
 - do not use "created N agents", "派 agent", or host nickname lists as the complete user-visible explanation; if Codex UI shows a temporary nickname, map it back to `runtimeInstanceAlias` and the selected `ownerAgent` in the next dispatch/status notice
 - keep each worker's write scope disjoint when it edits files
-- size fan-out from Codex host/config capacity such as `[agents].max_threads`, current runtime capacity, task DAG, and collision boundaries; Meta_Kim installs a visible resource-safe default of `2`, preserves explicit user overrides, and adds no hidden fixed cap
+- size fan-out from current Codex host/config capacity such as `[agents].max_concurrent_threads_per_session` (`max_threads` remains a documented legacy alias), current runtime capacity, task DAG, and collision boundaries; Meta_Kim installs a visible resource-safe default of `2`, preserves explicit user overrides, and adds no hidden fixed cap
 - show the dispatch board before or alongside dispatch
 - distinguish temporary `runtimeInstanceAlias` from durable `roleDisplayName` and `ownerAgent`
 - do not describe the temporary subagent prompt as the created/iterated project agent
@@ -157,7 +157,7 @@ There is no question quota. Each visible question must change an execution branc
 
 ## Codex Multi-Option Choice Surface Rule
 
-`default_mode_request_user_input` is a host configuration feature flag, never a callable tool name. A configured flag does not override the current host's exposed schema or Plan/Default mode restriction.
+`default_mode_request_user_input` is a repository compatibility flag that was not re-established in the current official configuration reference, never a callable tool name. A configured flag does not override the current host's exposed schema or Plan/Default mode restriction.
 
 An explicit output-language choice is useful when language is unresolved and affects delivery; an already chosen runtime/user language needs no repeated question.
 

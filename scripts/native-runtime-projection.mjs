@@ -243,7 +243,8 @@ export function planNativeRuntimeSettings(base, {
       env: { META_KIM_PACKAGE_ROOT: packageRoot, META_KIM_RUNTIME_FAMILY: runtimeId },
     });
   }
-  // Official ZCode project hooks are ignored; never emit a fake project hook.
+  // ZCode supports trusted workspace hooks; Meta_Kim currently installs only
+  // opt-in global hooks. Keep project hook activation out of this projection.
   if (withHooks && (runtimeId !== "zcode" || scope === "global")) {
     const eventsPath = runtimeId === "zcode" ? ["hooks", "events"] : ["hooks"];
     if (runtimeId === "zcode") mutate(config, mutations, ["hooks", "enabled"], true, { replace: true });

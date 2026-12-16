@@ -426,9 +426,9 @@ The interactive installer supports these six target names. Choose one during set
 | Gemini CLI | `gemini` | Agents, shared Skills, settings and Hooks |
 | ZCode | `zcode` | Agents, Skills, MCP configuration and optional user-level Hooks |
 
-After installation, reopen the client in your working project so it loads the configuration. Tool access and model permissions remain controlled by that client. To enable Meta_Kim's global Hooks, add `--with-global-hooks` to the setup command; ZCode reads Hooks at the user level.
+After installation, reopen the client in your working project so it loads the configuration. Tool access and model permissions remain controlled by that client. To enable Meta_Kim's global Hooks, add `--with-global-hooks` to the setup command. ZCode also supports workspace Hooks after Trust review; Meta_Kim currently installs only opt-in global Hooks.
 
-**OpenClaw also needs its template connected.** Setup produces the agent workspaces and `openclaw.template.json`—normally under `~/.openclaw/` for global setup, or `openclaw/` within a project installation. Merge the template's `agents.list` and `skills.load.extraDirs` into your existing OpenClaw configuration, preserving other agents, directories and settings. Restart the gateway and select `meta-warden` as the entry agent.
+**OpenClaw has a known template compatibility gap.** Setup produces the agent workspaces and `openclaw.template.json`, normally under `~/.openclaw/` for global setup or `openclaw/` within a project installation. The template still uses legacy `agents.list`, which current OpenClaw configuration rejects. Do not merge it unchanged into a current host. The roster needs a separate migration to `agents.entries` and validation alongside `skills.load.extraDirs`, preserving existing agents, directories and settings. Generated files do not establish a working installation; see the [declared compatibility gap](canonical/runtime-assets/openclaw/DECLARED_GAP.md).
 
 **Qoder and Trae** Beta adapter resources are included for experimental integration. They are inactive until explicitly configured and are not additional `--targets` options. DeepSeek Harness uses the separate setup below. Dependency projects maintain their own client support.
 

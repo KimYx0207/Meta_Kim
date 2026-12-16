@@ -426,9 +426,9 @@ node bin/meta-kim.mjs live --project-root "/path/to/your-project"
 | Gemini CLI | `gemini` | Agent、共用 Skill、设置和 Hook |
 | ZCode | `zcode` | Agent、Skill、MCP 配置及可选的用户级 Hook |
 
-安装后，在工作项目中重新打开客户端，让它加载配置。工具访问和模型权限仍由客户端管理。需要启用 Meta_Kim 的全局 Hook 时，在安装命令中加上 `--with-global-hooks`；ZCode 从用户级配置读取 Hook。
+安装后，在工作项目中重新打开客户端，让它加载配置。工具访问和模型权限仍由客户端管理。需要启用 Meta_Kim 的全局 Hook 时，在安装命令中加上 `--with-global-hooks`。ZCode 也支持经过 Trust 审核的工作区 Hook；Meta_Kim 目前只安装显式启用的全局 Hook。
 
-**OpenClaw 还需要接上配置模板。** 安装会生成各 Agent 工作区和 `openclaw.template.json`：全局安装默认放在 `~/.openclaw/`，项目安装放在项目内的 `openclaw/`。把模板中的 `agents.list`、`skills.load.extraDirs` 合并进现有 OpenClaw 配置，保留原有 Agent、目录和设置。重启网关后，选择 `meta-warden` 作为入口 Agent。
+**OpenClaw 存在已知的模板兼容问题。** 安装会生成各 Agent 工作区和 `openclaw.template.json`：全局安装默认放在 `~/.openclaw/`，项目安装放在项目内的 `openclaw/`。模板仍使用旧版 `agents.list`，当前 OpenClaw 配置已拒绝该字段，不能原样合并到当前宿主。需要另行迁移到 `agents.entries`，并连同 `skills.load.extraDirs` 核验，保留原有 Agent、目录和设置。生成文件不代表安装已经可用，详见[已声明的兼容缺口](canonical/runtime-assets/openclaw/DECLARED_GAP.md)。
 
 **Qoder、Trae** 的 Beta 适配资源随包提供，需要明确配置后才启用，不是新增的 `--targets` 安装目标。DeepSeek Harness 使用下面的独立安装方式。依赖项目自己的客户端支持由上游维护。
 

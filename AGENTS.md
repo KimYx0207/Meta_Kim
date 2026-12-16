@@ -61,7 +61,7 @@ Treat these as generated mirrors or runtime adapters unless the task explicitly 
 - `.mcp.json`
 - `.claude/capability-index/`
 - `.codex/agents/*.toml`
-- `.agents/skills/`
+- `.agents/skills/`, including `.agents/skills/meta-theory/SKILL.md`
 - `.codex/skills/` legacy compatibility mirrors, when present for cleanup
 - `.codex/capability-index/`
 - `.cursor/agents/*.md`
@@ -74,7 +74,7 @@ Treat these as generated mirrors or runtime adapters unless the task explicitly 
 - `.gemini/capability-index/`
 - `.zcode/agents/*.md`
 - `.zcode/skills/meta-theory/`
-- `.zcode/config.json` managed MCP fragments; current ZCode ignores project hooks
+- `.zcode/config.json` managed MCP fragments; Meta_Kim does not install project hooks
 - `.zcode/capability-index/`
 - `openclaw/skills/`
 - `openclaw/workspaces/*`
@@ -135,7 +135,7 @@ Capability-first has a mechanical hook path on Claude Code, Codex, and Cursor. D
 - **Cursor**: mechanically enforced via the official `preToolUse` hook surface with `failClosed: true` (crash defaults to deny). Uses exit code 2 + stderr deny reason or stdout JSON `{"permission":"deny",...}`. Registered at `scripts/runtime-hook-mapping.mjs:269-280`.
 - **OpenClaw**: current Meta_Kim tool-blocking enforcement is declarative-only — hard refusal prose in workspace `HEARTBEAT.md` and `SOUL.md` (`executionBlock=true`). OpenClaw internal hooks cover command/lifecycle automation, and typed plugin hooks are the official blocking/canceling policy surface, but Meta_Kim has not installed a typed plugin enforcement adapter yet. See `canonical/runtime-assets/openclaw/DECLARED_GAP.md` for the full boundary declaration.
 - **Gemini CLI**: the native adapter maps `BeforeTool` into the shared governance core and maps denial back to Gemini's top-level `decision: "deny"`. Local subprocess tests establish the adapter's dependency closure and translation; real host identity, activation and tool coverage remain unverified.
-- **ZCode**: the native adapter uses documented user-level `PreToolUse` / `Stop` events and ZCode output shapes. Current official documentation ignores project hooks. Global hook installation is opt-in; structural tests do not establish real host execution or session proof.
+- **ZCode**: the native adapter uses documented `PreToolUse` / `Stop` events and ZCode output shapes. The host supports user hooks and workspace hooks after Trust review; Meta_Kim currently installs only opt-in global hooks. Structural tests do not establish real host execution or session proof.
 
 Override knob (all hook-equipped runtimes): `META_KIM_CAPABILITY_GATE=progressive|block|warn|off` (default `progressive`; `block` explicitly enforces the advisory gate). `warn` keeps that notice advisory and `off` disables the capability gate. These modes do not create host permissions. Legacy `*_GRACE_DAYS` variables are no longer used. The existing task ledger supplies the scoped fuse; `canary`, `open`, `recovery_trial` and `observed_progress` in checkpoint inspection describe recorded results, not automatic deployment rollback or independent quality certification. Runtime-payload schema selector: `META_KIM_HOOK_RUNTIME=claude|codex|cursor`.
 

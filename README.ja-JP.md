@@ -420,9 +420,9 @@ node bin/meta-kim.mjs live --project-root "/path/to/your-project"
 | Gemini CLI | `gemini` | Agent、共有 Skill、設定、Hook |
 | ZCode | `zcode` | Agent、Skill、MCP 設定、任意のユーザー単位 Hook |
 
-導入後は、作業プロジェクトでクライアントを開き直して設定を読み込みます。ツールの利用権限とモデルの権限は、引き続きクライアントが管理します。Meta_Kim のグローバル Hook を有効にする場合は、セットアップのコマンドに `--with-global-hooks` を追加してください。ZCode はユーザー単位の Hook を読みます。
+導入後は、作業プロジェクトでクライアントを開き直して設定を読み込みます。ツールの利用権限とモデルの権限は、引き続きクライアントが管理します。Meta_Kim のグローバル Hook を有効にする場合は、セットアップのコマンドに `--with-global-hooks` を追加してください。ZCode は Trust 審査済みのワークスペース Hook にも対応しますが、Meta_Kim が現在インストールするのは明示的に有効化したグローバル Hook のみです。
 
-**OpenClaw はテンプレートの接続も必要です。** セットアップでは Agent のワークスペースと `openclaw.template.json` を生成します。通常、グローバル導入では `~/.openclaw/`、プロジェクト導入ではそのプロジェクト内の `openclaw/` に配置します。テンプレートの `agents.list` と `skills.load.extraDirs` を既存の OpenClaw 設定にマージし、他の Agent、ディレクトリ、設定を保持してください。gateway を再起動し、入口の Agent として `meta-warden` を選びます。
+**OpenClaw のテンプレートには既知の互換性の問題があります。** セットアップでは Agent のワークスペースと `openclaw.template.json` を生成します。通常、グローバル導入では `~/.openclaw/`、プロジェクト導入ではそのプロジェクト内の `openclaw/` に配置します。テンプレートは旧形式の `agents.list` を使いますが、現在の OpenClaw 設定ではこの項目が拒否されます。そのままマージせず、`agents.entries` への移行と `skills.load.extraDirs` を含む検証を別途行い、既存の Agent、ディレクトリ、設定を保持してください。ファイルの生成だけでは動作する導入を証明できません。[既知の互換性の課題](canonical/runtime-assets/openclaw/DECLARED_GAP.md)を参照してください。
 
 **Qoder と Trae** には、実験的な連携に使う Beta アダプター素材を同梱しています。明示的に設定するまでは有効にならず、追加の `--targets` 選択肢ではありません。DeepSeek Harness は次の専用手順で導入します。依存プロジェクトの対応クライアントは各上流プロジェクトが管理します。
 
