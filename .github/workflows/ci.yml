@@ -35,6 +35,8 @@ jobs:
       - uses: actions/setup-node@v7.1.0
         with:
           node-version: ${{ steps.dependency-baseline.outputs.node-regression }}
+          cache: npm
+          cache-dependency-path: npm-shrinkwrap.json
       - name: Install test dependencies without lifecycle scripts
         run: npm ci --engine-strict --ignore-scripts --no-audit --no-fund
       # Every PR/push runs these lanes, including Markdown-only changes to
@@ -168,6 +170,8 @@ jobs:
       - uses: actions/setup-node@v7.1.0
         with:
           node-version: ${{ steps.dependency-baseline.outputs.node-regression }}
+          cache: npm
+          cache-dependency-path: Meta_Kim/npm-shrinkwrap.json
       - uses: actions/setup-python@v7
         with:
           python-version: '3.12'
@@ -207,6 +211,8 @@ jobs:
       - uses: actions/setup-node@v7.1.0
         with:
           node-version: ${{ steps.dependency-baseline.outputs.node-dsh-host }}
+          cache: npm
+          cache-dependency-path: Meta_Kim/npm-shrinkwrap.json
       - name: Install reviewed host and existing dependencies without lifecycle scripts
         working-directory: Meta_Kim
         run: |

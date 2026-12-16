@@ -9,6 +9,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   managed-lifecycle:
     name: Managed lifecycle (${{ matrix.os }})
@@ -23,6 +27,8 @@ jobs:
       - uses: actions/setup-python@v7
         with:
           python-version: '3.12'
+          cache: pip
+          cache-dependency-path: config/dependency-baseline.json
       - name: Read the shared dependency baseline
         id: dependency-baseline
         run: node scripts/dependency-baseline.mjs --github-output
