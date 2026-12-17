@@ -222,4 +222,56 @@ describe("runtime compatibility catalog", () => {
     assert.doesNotMatch(openclaw.decision, /unsupported|not supported|partial/i);
     assert.doesNotMatch(cursor.decision, /unsupported|not supported|partial|light/i);
   });
+
+  test("Antigravity documents plugin, named-hook, skills.json, and MCP surfaces without overclaiming formal sync projection", () => {
+    const antigravity = catalog.products.find((product) => product.id === "antigravity");
+    assert.ok(antigravity);
+    assert.equal(antigravity.tier, "dependency_install_target");
+    assert.deepEqual(antigravity.formalProjection, {
+      inSyncManifest: false,
+      hasRuntimeProfile: false,
+      hasProjectionLayout: false,
+      isDefaultTarget: false,
+    });
+    assert.equal(antigravity.genericCompatibility.status, "partial");
+    assert.match(antigravity.genericCompatibility.skillPath, /\.agents\/skills\.json/u);
+    assert.match(antigravity.genericCompatibility.agentPath, /plugins\/<plugin>\/agents\/<agent>\.md/u);
+    assert.match(antigravity.genericCompatibility.hookConfig, /named-hook objects/u);
+    assert.match(antigravity.genericCompatibility.mcpConfig, /mcp_config\.json/u);
+    assert.equal(antigravity.nativePlugin.status, "documented_not_live_verified");
+    assert.deepEqual(antigravity.nativePlugin.manifestSearchOrder, [
+      "plugin.json",
+      ".antigravity-plugin/plugin.json",
+      ".gemini-plugin/plugin.json",
+    ]);
+    assert.deepEqual(antigravity.nativePlugin.components, [
+      "skills",
+      "agents",
+      "rules",
+      "mcpServers",
+      "hooks",
+    ]);
+    for (const ref of [
+      "https://antigravity.google/docs/skills",
+      "https://antigravity.google/docs/plugins",
+      "https://antigravity.google/docs/hooks",
+      "https://antigravity.google/docs/mcp",
+      "https://antigravity.google/docs/rules",
+    ]) {
+      assert.ok(
+        antigravity.evidence.some((entry) => entry.type === "official_docs" && entry.ref === ref),
+        `missing Antigravity official_docs ref ${ref}`,
+      );
+    }
+    assert.ok(
+      antigravity.evidence.some(
+        (entry) => entry.type === "local_file" && entry.ref === "canonical/skills/meta-theory/references/runtime-antigravity.md",
+      ),
+    );
+    assert.ok(
+      antigravity.evidence.some(
+        (entry) => entry.type === "command_output" && /GetAllPlugins read-only probe/u.test(entry.ref),
+      ),
+    );
+  });
 });

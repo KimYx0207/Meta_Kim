@@ -63,6 +63,7 @@ const OFFICIAL_HOSTS = {
   cursor: new Set(["cursor.com", "docs.cursor.com"]),
   zcode: new Set(["cdn-zcode.z.ai", "zcode.z.ai"]),
   gemini: new Set(["geminicli.com"]),
+  antigravity: new Set(["antigravity.google"]),
 };
 const REPOSITORY_EVIDENCE_PREFIXES = ["canonical/", "config/", "scripts/"];
 const REPOSITORY_EVIDENCE_FILES = new Set(["setup.mjs", "AGENTS.md"]);
@@ -73,6 +74,15 @@ const OFFICIAL_PATH_CAPABILITIES = {
     [/^\/docs\/cli\/gemini-md$/u, new Set(["project rule file", "global rule file"])],
     [/^\/docs\/hooks\/reference$/u, new Set(["hook", "hook discovery", "automation trigger"])],
     [/^\/docs\/tools\/mcp-server$/u, new Set(["MCP"])],
+  ],
+  antigravity: [
+    [/^\/docs\/skills(?:\.md)?$/u, new Set(["skill", "skill discovery"])],
+    [/^\/docs\/rules(?:\.md)?$/u, new Set(["project rule file", "global rule file"])],
+    [/^\/docs\/plugins(?:\.md)?$/u, new Set(["agent", "subagent", "custom agent", "skill", "hook", "MCP"])],
+    [/^\/docs\/hooks(?:\.md)?$/u, new Set(["hook", "hook discovery", "automation trigger"])],
+    [/^\/docs\/mcp(?:\.md)?$/u, new Set(["MCP"])],
+    [/^\/docs\/features(?:\.md)?$/u, new Set(["agent", "subagent", "custom agent", "background task", "command", "slash command"])],
+    [/^\/docs\/permissions(?:\.md)?$/u, new Set(["approval", "permission mode", "popup / overlay / approval UI", "human confirmation trigger"])],
   ],
   zcode: [
     [/^\/en\/docs\/skill$/u, new Set(["skill", "skill discovery"])],

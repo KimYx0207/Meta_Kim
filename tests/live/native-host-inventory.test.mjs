@@ -1,10 +1,14 @@
 import assert from "node:assert/strict";
+import { spawn } from "node:child_process";
 import test from "node:test";
 import { promises as fs } from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 import { discoverNativeHostInventory } from "../../src/application/agent/native-host-inventory.mjs";
 import { createAgentStartService } from "../../src/application/agent/agent-start-service.mjs";
+
+const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
 
 async function fixture(t) {
   const root = await fs.mkdtemp(path.join(os.tmpdir(), "meta-native-inventory-"));
@@ -171,4 +175,358 @@ test("malformed CLI version output is never published as a credential-bearing la
     runtimeHomeResolver: resolver });
   assert.equal(directory.nativeHosts.find((host) => host.id === "codex").version, null);
   assert.equal(JSON.stringify(directory).includes("sk-proj-very-private"), false);
+});
+
+async function populateProductionAntigravityFixture({ projectRoot, agyHome, external }) {
+  await fs.writeFile(path.join(external, "SECRET_EXTERNAL_SKILL.md"), "NEVER_READ_OUTSIDE_SCOPE");
+  const writeAgy = async (relativePath, content) => {
+    const target = path.join(agyHome, relativePath);
+    await fs.mkdir(path.dirname(target), { recursive: true });
+    await fs.writeFile(target, content);
+  };
+  const writeProject = async (relativePath, content) => {
+    const target = path.join(projectRoot, relativePath);
+    await fs.mkdir(path.dirname(target), { recursive: true });
+    await fs.writeFile(target, content);
+  };
+
+  // Production-shaped Antigravity hooks.json cloned from real orca-status + glance
+  // coexistence structure (named top-level hook objects, flat + matcher-grouped events).
+  await writeAgy("hooks.json", JSON.stringify({
+    "orca-status": {
+      PreInvocation: [{
+        type: "command",
+        command: "/bin/sh -c 'ORCA_ANTIGRAVITY_EVENT=PreInvocation /Users/example/.orca/agent-hooks/antigravity-hook.sh'",
+        timeout: 10,
+      }],
+      PostInvocation: [{
+        type: "command",
+        command: "/bin/sh -c 'ORCA_ANTIGRAVITY_EVENT=PostInvocation /Users/example/.orca/agent-hooks/antigravity-hook.sh'",
+        timeout: 10,
+      }],
+      Stop: [{
+        type: "command",
+        command: "/bin/sh -c 'printf {\"decision\":\"\"}'",
+        timeout: 10,
+      }],
+      PreToolUse: [{
+        matcher: "*",
+        hooks: [{
+          type: "command",
+          command: "/bin/sh -c 'SECRET_ORCA_CMD=hide-orca'",
+          timeout: 10,
+        }],
+      }],
+      PostToolUse: [{
+        matcher: "*",
+        hooks: [{
+          type: "command",
+          command: "/bin/sh -c 'printf {}'",
+          timeout: 10,
+        }],
+      }],
+    },
+    glance: {
+      SessionStart: [{
+        type: "command",
+        command: "/Applications/Glance.app/Contents/MacOS/glance hook --source antigravity --event SessionStart || exit 0",
+        timeout: 2,
+      }],
+    },
+    "safety-gate": {
+      enabled: false,
+      PreToolUse: [{ matcher: "run_command", hooks: [{ command: "./disabled-hook.sh" }] }],
+    },
+    "secret-token-hook": {
+      Stop: [{ type: "command", command: "echo nope" }],
+    },
+  }, null, 2));
+
+  // Production-shaped firebase plugin with JSONC comments, URL containing `//`,
+  // trailing comma, subagent markdown, and bundled skill.
+  await writeAgy("plugins/firebase/plugin.json", [
+    "{",
+    "  // JSONC comment in native Antigravity plugin manifest",
+    '  "name": "firebase",',
+    '  "displayName": "Firebase",',
+    '  "version": "1.0.3-agy.d2375b50",',
+    '  "logo": "https://www.gstatic.com/images/branding/productlogos/firebase/v9/192px.svg",',
+    '  "homepage": "https://firebase.google.com",',
+    "}",
+  ].join("\n"));
+  await writeAgy("plugins/firebase/agents/firestore-rules-author.md", [
+    "---",
+    "name: firestore-rules-author",
+    'description: "MANDATORY specialist subagent for Cloud Firestore Security Rules"',
+    "tools:",
+    "  - view_file",
+    "  - run_command",
+    "mainAgent: true",
+    "subagent: true",
+    "commandExecutionPolicy: auto",
+    "---",
+    "# Firestore Security Rules Author Persona",
+    "PRIVATE_AGENT_BODY=sk-ant-never-leak-agent-body",
+  ].join("\n"));
+  await writeAgy("plugins/firebase/agents/inactive-helper.md", [
+    "---",
+    "name: inactive-helper",
+    "mainAgent: false",
+    "subagent: false",
+    "---",
+    "Disabled agent fixture.",
+  ].join("\n"));
+  await writeAgy("plugins/firebase/skills/firestore-rules-creation/SKILL.md", "---\nname: firestore-rules-creation\ndescription: Firestore rules\n---\n");
+
+  // Production-shaped Marketplace plugin stored under numeric catalog ID directory,
+  // bundling mcp_config.json + plugin-root hooks.json (while nested hooks/hooks.json is ignored).
+  await writeAgy("plugins/-1870732469773246571/plugin.json", JSON.stringify({
+    name: "scientific-literature",
+    version: "1.2.0",
+  }));
+  await writeAgy("plugins/-1870732469773246571/mcp_config.json", JSON.stringify({
+    mcpServers: {
+      citations_viewer_mcp: {
+        args: ["sidecars/citations_viewer/dist/mcp_entry.cjs"],
+        command: "node",
+        env: { API_SECRET: "never-expose-plugin-mcp-secret" },
+      },
+      dataset_viewer: {
+        args: ["sidecars/curated_dataset_viewer/dist/mcp_entry.cjs"],
+        command: "node",
+      },
+    },
+  }));
+  await writeAgy("plugins/-1870732469773246571/hooks.json", JSON.stringify({
+    "citation-audit": {
+      PostToolUse: [{ matcher: "read_file", hooks: [{ type: "command", command: "./hooks/audit.sh" }] }],
+    },
+  }));
+  await writeAgy("plugins/-1870732469773246571/hooks/hooks.json", JSON.stringify({
+    "unloaded-staged-hook": {
+      Stop: [{ type: "command", command: "./hooks/ignored.sh" }],
+    },
+  }));
+
+  // Disabled-by-default plugin remains listed as a plugin while its bundled assets stay unloaded.
+  await writeAgy("plugins/shipped-disabled/plugin.json", JSON.stringify({
+    name: "shipped-disabled",
+    disabled: true,
+  }));
+  await writeAgy("plugins/shipped-disabled/skills/disabled-plugin-skill/SKILL.md", "---\nname: disabled-plugin-skill\ndescription: off\n---\n");
+  await writeAgy("plugins/shipped-disabled/agents/disabled-plugin-agent.md", "---\nname: disabled-plugin-agent\nsubagent: true\n---\n");
+
+  // Workspace skills.json with inherits, workspace-relative entries, and home-relative curated entries.
+  await writeProject("tools/team-skills/release-check/SKILL.md", "---\nname: release-check\ndescription: check\n---\n");
+  await writeProject("tools/team-skills/schema-audit/SKILL.md", "---\nname: schema-audit\ndescription: audit\n---\n");
+  await writeProject("tools/team-skills/experimental-skill/SKILL.md", "---\nname: experimental-skill\ndescription: skip\n---\n");
+  await writeProject("tools/shared-skills/inherited-keep/SKILL.md", "---\nname: inherited-keep\ndescription: keep\n---\n");
+  await writeProject("tools/shared-skills/inherited-drop/SKILL.md", "---\nname: inherited-drop\ndescription: drop\n---\n");
+  await writeProject(".agents/base-skills.json", JSON.stringify({
+    entries: [{ path: "tools/shared-skills" }],
+  }));
+  await writeProject(".agents/skills.json", JSON.stringify({
+    inherits: [{
+      path: ".agents/base-skills.json",
+      include_only: ["inherited-keep", "inherited-drop"],
+      exclude: ["/tools/shared-skills/inherited-drop"],
+    }],
+    entries: [
+      {
+        path: "tools/team-skills",
+        include_only: ["release-check", "schema-audit", "experimental-skill", "/leading-slash-ignored", "../escape-ignored"],
+        exclude: ["experimental-skill"],
+      },
+      {
+        path: "~/.agents/skills",
+        include_only: ["agently-mail", "obsidian-default", "deprecated-skill", "api-key-private", "../outside-escape"],
+        exclude: ["deprecated-skill"],
+      },
+      {
+        path: "../external",
+        include_only: ["../SECRET_EXTERNAL_SKILL"],
+      },
+    ],
+  }));
+  await writeProject(".agents/hooks.json", JSON.stringify({
+    "workspace-guard": {
+      PreToolUse: [{ matcher: "run_command", hooks: [{ command: "./scripts/guard.sh --token PRIVATE_HOOK_ARG" }] }],
+    },
+  }));
+}
+
+test("Antigravity production-shaped plugins, named hooks.json, and skills.json inventory preserve secret and scope boundaries", async (t) => {
+  const { projectRoot, globals, external, resolver } = await fixture(t);
+  const agyHome = path.join(globals, "antigravity");
+  await fs.mkdir(agyHome, { recursive: true });
+  await populateProductionAntigravityFixture({ projectRoot, agyHome, external });
+
+  const directory = await discoverNativeHostInventory({
+    projectRoot,
+    hostSnapshot: snapshot,
+    runtimeHomeResolver: resolver,
+    claudeMcpConfigResolver: () => path.join(projectRoot, ".claude.json"),
+  });
+  const agyItems = directory.nativeCapabilities
+    .filter((entry) => entry.hostId === "antigravity")
+    .map(({ scope, kind, label }) => `${scope}:${kind}:${label}`);
+
+  for (const expected of [
+    "global:hook:orca-status",
+    "global:hook:glance",
+    "global:hook:citation-audit",
+    "global:plugin:firebase",
+    "global:plugin:scientific-literature",
+    "global:plugin:shipped-disabled",
+    "global:subagent_config:firestore-rules-author",
+    "global:skill:firestore-rules-creation",
+    "global:mcp:citations_viewer_mcp",
+    "global:mcp:dataset_viewer",
+    "project:hook:workspace-guard",
+    "project:skill:inherited-keep",
+    "project:skill:release-check",
+    "project:skill:schema-audit",
+    "project:skill:agently-mail",
+    "project:skill:obsidian-default",
+  ]) {
+    assert.ok(agyItems.includes(expected), `missing Antigravity capability ${expected}; got ${agyItems.join(", ")}`);
+  }
+
+  for (const forbidden of [
+    "global:hook:safety-gate",
+    "global:hook:secret-token-hook",
+    "global:hook:unloaded-staged-hook",
+    "global:plugin:-1870732469773246571",
+    "global:plugin:plugin",
+    "global:subagent_config:inactive-helper",
+    "global:subagent_config:disabled-plugin-agent",
+    "global:skill:disabled-plugin-skill",
+    "project:skill:inherited-drop",
+    "project:skill:experimental-skill",
+    "project:skill:deprecated-skill",
+    "project:skill:api-key-private",
+  ]) {
+    assert.equal(agyItems.includes(forbidden), false, `unexpected Antigravity capability ${forbidden}`);
+  }
+
+  const serialized = JSON.stringify(directory);
+  for (const secret of [
+    "antigravity-hook.sh",
+    "SECRET_ORCA_CMD",
+    "hide-orca",
+    "Glance.app",
+    "sk-ant-never-leak-agent-body",
+    "never-expose-plugin-mcp-secret",
+    "mcp_entry.cjs",
+    "PRIVATE_HOOK_ARG",
+    "NEVER_READ_OUTSIDE_SCOPE",
+    "SECRET_EXTERNAL_SKILL",
+    projectRoot,
+    agyHome,
+    external,
+  ]) {
+    assert.equal(serialized.includes(secret), false, `leaked private token: ${secret}`);
+  }
+});
+
+test("meta-kim-agent CLI entrypoint serves Antigravity native inventory end-to-end over HTTP without leaking secrets", async (t) => {
+  const { root, projectRoot, globals, external } = await fixture(t);
+  const isolatedHome = path.join(root, "isolated-home");
+  const agyHome = path.join(globals, "antigravity");
+  await fs.mkdir(path.join(projectRoot, ".git"), { recursive: true });
+  await fs.mkdir(isolatedHome, { recursive: true });
+  await fs.mkdir(agyHome, { recursive: true });
+  await populateProductionAntigravityFixture({ projectRoot, agyHome, external });
+
+  const child = spawn(
+    process.execPath,
+    [
+      path.join(REPO_ROOT, "scripts", "meta-kim-agent.mjs"),
+      "--project-root",
+      projectRoot,
+      "--port",
+      "0",
+      "--no-open",
+      "--json",
+    ],
+    {
+      cwd: REPO_ROOT,
+      env: {
+        PATH: process.env.PATH ?? "",
+        HOME: isolatedHome,
+        USERPROFILE: isolatedHome,
+        META_KIM_ANTIGRAVITY_HOME: agyHome,
+      },
+      stdio: ["ignore", "pipe", "pipe"],
+      windowsHide: true,
+    },
+  );
+  t.after(async () => {
+    child.stdout?.destroy();
+    child.stderr?.destroy();
+    if (child.exitCode === null) {
+      child.kill("SIGTERM");
+      await new Promise((resolve) => {
+        const killTimer = setTimeout(() => {
+          try { child.kill("SIGKILL"); } catch {}
+          resolve();
+        }, 500);
+        child.once("exit", () => {
+          clearTimeout(killTimer);
+          resolve();
+        });
+      });
+    }
+  });
+
+  const readyLine = await new Promise((resolve, reject) => {
+    let stdout = "";
+    let stderr = "";
+    const timer = setTimeout(() => reject(new Error(`meta-kim-agent CLI timed out; stderr=${stderr}`)), 20_000);
+    child.stdout.setEncoding("utf8");
+    child.stderr.setEncoding("utf8");
+    child.stdout.on("data", (chunk) => {
+      stdout += chunk;
+      const line = stdout.split(/\r?\n/u).find((entry) => entry.trim().startsWith("{"));
+      if (line) {
+        clearTimeout(timer);
+        resolve(line);
+      }
+    });
+    child.stderr.on("data", (chunk) => { stderr += chunk; });
+    child.once("exit", (code) => {
+      clearTimeout(timer);
+      reject(new Error(`meta-kim-agent exited early (${code}): ${stderr || stdout}`));
+    });
+  });
+
+  const started = JSON.parse(readyLine);
+  assert.equal(started.status, "listening");
+  assert.equal((await fetch(`${started.url}/api/agent/capabilities`, { headers: { connection: "close" } })).status, 403);
+  const indexHtml = await (await fetch(started.url, { headers: { connection: "close" } })).text();
+  const configMatch = indexHtml.match(/<script type="application\/json" id="live-workspace-config">([^<]+)<\/script>/u);
+  assert.ok(configMatch, "missing live-workspace-config CSRF token in index HTML");
+  const liveConfig = JSON.parse(configMatch[1]);
+  const response = await fetch(`${started.url}/api/agent/capabilities`, {
+    headers: { [liveConfig.controlHeader]: liveConfig.controlToken, connection: "close" },
+  });
+  assert.equal(response.status, 200);
+  const payload = await response.json();
+  const agyCapabilities = (payload.nativeCapabilities ?? [])
+    .filter((entry) => entry.hostId === "antigravity")
+    .map(({ kind, label }) => `${kind}:${label}`);
+  for (const expected of [
+    "hook:orca-status",
+    "plugin:firebase",
+    "subagent_config:firestore-rules-author",
+    "mcp:citations_viewer_mcp",
+    "skill:agently-mail",
+    "skill:release-check",
+  ]) {
+    assert.ok(agyCapabilities.includes(expected), `HTTP /api/agent/capabilities missing ${expected}`);
+  }
+  const rawBody = JSON.stringify(payload);
+  assert.equal(rawBody.includes("never-expose-plugin-mcp-secret"), false);
+  assert.equal(rawBody.includes("sk-ant-never-leak-agent-body"), false);
+  assert.equal(rawBody.includes(agyHome), false);
 });

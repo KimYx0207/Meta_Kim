@@ -1,7 +1,7 @@
 {
   "$schema": "./contracts/runtime-compatibility-catalog.schema.json",
   "schemaVersion": 1,
-  "lastReviewedAt": "2026-11-16",
+  "lastReviewedAt": "2026-12-16",
   "decisionBoundary": {
     "noAutoPromotionFromDependencyInstall": true,
     "noAutoPromotionFromGenericSkillPath": true,
@@ -470,18 +470,40 @@
         "isDefaultTarget": false
       },
       "genericCompatibility": {
-        "skillPath": ".agents/skills/<skill>/SKILL.md and ~/.gemini/config/skills/<skill>/SKILL.md",
-        "agentPath": null,
-        "hookConfig": ".agents/hooks.json and ~/.gemini/config/hooks.json",
-        "mcpConfig": "~/.gemini/config/mcp_config.json",
+        "skillPath": ".agents/skills/<skill>/SKILL.md, .agents/skills.json, ~/.gemini/config/skills/<skill>/SKILL.md, and plugins/<plugin>/skills/<skill>/SKILL.md",
+        "agentPath": "~/.gemini/config/plugins/<plugin>/agents/<agent>.md and .agents/plugins/<plugin>/agents/<agent>.md (subagent: true frontmatter)",
+        "hookConfig": ".agents/hooks.json, ~/.gemini/config/hooks.json, and plugins/<plugin>/hooks.json (named-hook objects -> SessionStart/PreInvocation/PostInvocation/PreToolUse/PostToolUse/Stop)",
+        "mcpConfig": "~/.gemini/config/mcp_config.json and plugins/<plugin>/mcp_config.json -> mcpServers (Stdio and Streamable HTTP)",
         "status": "partial"
       },
       "compatibilitySurfaces": [
         "instruction_context",
         "skill_workflow",
+        "agent_mode",
         "hook_automation",
-        "mcp_tooling"
+        "mcp_tooling",
+        "command_cli",
+        "permission_safety"
       ],
+      "nativePlugin": {
+        "status": "documented_not_live_verified",
+        "manifestSearchOrder": [
+          "plugin.json",
+          ".antigravity-plugin/plugin.json",
+          ".gemini-plugin/plugin.json"
+        ],
+        "components": [
+          "skills",
+          "agents",
+          "rules",
+          "mcpServers",
+          "hooks"
+        ],
+        "installation": "Customizations > Plugins UI (customization://<dir> keyed by install directory name, never manifest name), Marketplace <plugin-card>, or agy plugin install/enable/disable. Never hand-edit mode-0600 ~/.gemini/config/config.json or call restricted mutation RPCs (JetboxWriteState, DeletePlugin, InstallCustomization) from subprocesses.",
+        "reload": "Toggling an installed plugin in Customizations takes effect live without restart; newly created default-enabled plugin directories are discovered on the next turn, while native plugins must place hooks.json at the plugin root because extension staging does not run.",
+        "remoteSync": "Workspace plugins under .agents/plugins/ or declared via .agents/plugins.json travel with VCS; machine-local plugins under ~/.gemini/config/plugins/ and enablement overrides in ~/.gemini/config/config.json stay host-local.",
+        "clientVerification": "Query read-only GetAllPlugins over ANTIGRAVITY_LS_ADDRESS with projected fields (never unfiltered) or inspect ~/.gemini/config/plugins/ on disk when sandboxed, then verify bundled Skill/Subagent/Hook/MCP behavior in an actual Antigravity session."
+      },
       "dependencyInstall": {
         "ecc": {
           "support": "native",
@@ -496,18 +518,48 @@
           "claim": "ECC targets Antigravity through its upstream CLI installer."
         },
         {
+          "type": "local_file",
+          "ref": "canonical/skills/meta-theory/references/runtime-antigravity.md",
+          "claim": "Canonical runtime reference documents Antigravity discovery precedence, skills.json budget curation, native plugin bundles, named-object hooks.json merge safety, and subagent/run_workflow/swarm concurrency boundaries separately from Gemini CLI."
+        },
+        {
           "type": "command_output",
           "ref": "npx --yes --package ecc-universal@latest ecc install --help",
           "claim": "ECC install help lists antigravity as a supported target."
         },
         {
+          "type": "command_output",
+          "ref": "Antigravity.app 2.41.1; agy --version (1.5.25); LanguageServerService/GetAllPlugins read-only probe (2026-12-16)",
+          "claim": "Local no-mutation host probe observed ~/.gemini/config/ discovery, installed plugins/<dir>/plugin.json bundles with agents/*.md (subagent: true), rules/, and mcp_config.json, plus named-object ~/.gemini/config/hooks.json coexistence; local host probe does not claim a formal Meta_Kim hook/MCP/agent projection."
+        },
+        {
           "type": "official_docs",
           "ref": "https://antigravity.google/docs/skills",
-          "claim": "Antigravity discovers workspace skills under .agents/skills/<skill>/SKILL.md and global skills under ~/.gemini/config/skills/<skill>/SKILL.md."
+          "claim": "Antigravity discovers workspace skills under .agents/skills/<skill>/SKILL.md, explicit manifests in .agents/skills.json, and global skills under ~/.gemini/config/skills/<skill>/SKILL.md with progressive disclosure."
+        },
+        {
+          "type": "official_docs",
+          "ref": "https://antigravity.google/docs/plugins",
+          "claim": "Antigravity native plugins bundle plugin.json, skills/, agents/*.md, rules/, mcp_config.json, and plugin-root hooks.json, with enablement keyed by install directory name in config.json."
+        },
+        {
+          "type": "official_docs",
+          "ref": "https://antigravity.google/docs/hooks",
+          "claim": "Antigravity hooks.json maps top-level named hook objects to SessionStart, PreInvocation, PostInvocation, PreToolUse, PostToolUse, and Stop handlers using strict protojson camelCase payloads."
+        },
+        {
+          "type": "official_docs",
+          "ref": "https://antigravity.google/docs/mcp",
+          "claim": "Antigravity mcp_config.json configures global and plugin-scoped mcpServers over Stdio and Streamable HTTP transports."
+        },
+        {
+          "type": "official_docs",
+          "ref": "https://antigravity.google/docs/rules",
+          "claim": "Antigravity discovers hierarchical GEMINI.md and AGENTS.md rules with a 24,000-byte per-file cap and a 20,000-token aggregate rules budget."
         }
       ],
-      "decision": "Keep as an ECC install target; workspace .agents/skills/meta-theory is shared with Codex/Gemini project sync and ~/.gemini/config/skills/meta-theory is synced alongside Gemini global skill projection.",
-      "nextAction": "Verify live Antigravity hook and MCP execution before any formal runtime_projection promotion."
+      "decision": "Keep as an ECC install target with read-only host inventory and companion skill sync: workspace .agents/skills/meta-theory and AGENTS.md are shared with Codex/Gemini project sync, and ~/.gemini/config/skills/meta-theory (or explicit ANTIGRAVITY_HOME / META_KIM_ANTIGRAVITY_HOME) is synced alongside Gemini global skill projection without mutating hooks.json, mcp_config.json, or config.json.",
+      "nextAction": "Design a dedicated named-hook merge adapter and live-verify Antigravity hook, MCP, and plugin subagent execution before any formal runtime_projection promotion."
     },
     {
       "id": "joycode",

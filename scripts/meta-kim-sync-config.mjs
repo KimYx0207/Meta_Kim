@@ -803,6 +803,14 @@ export function resolveRuntimeHomeDir(runtimeId) {
   return resolveRuntimeHomeInfo(runtimeId).dir;
 }
 
+/** Antigravity defaults under Gemini's home (`config/`), unless explicitly overridden. */
+export function resolveAntigravityCompanionHomeDir(geminiHomeDir = resolveRuntimeHomeDir("gemini")) {
+  const antigravityInfo = resolveRuntimeHomeInfo("antigravity");
+  return antigravityInfo.source !== "default"
+    ? antigravityInfo.dir
+    : path.join(geminiHomeDir, "config");
+}
+
 /** Claude's MCP/account config is separate from settings.json. */
 export function resolveClaudeUserConfigPath(runtimeHomeInfo = resolveRuntimeHomeInfo("claude")) {
   const explicitFile = process.env.META_KIM_CLAUDE_USER_CONFIG?.trim();

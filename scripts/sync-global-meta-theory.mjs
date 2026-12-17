@@ -31,6 +31,7 @@ import {
   resolveGlobalAgentProjectionTargets,
   resolveTargetContext,
   resolveRuntimeHomeInfo,
+  resolveAntigravityCompanionHomeDir,
   resolveClaudeUserConfigPath,
   resolveRuntimeProjection,
   localStateRoot,
@@ -1632,9 +1633,7 @@ async function resolveTargets() {
   );
 
   const antigravityHome = selectedTargetIds.includes("gemini")
-    ? (process.env.META_KIM_ANTIGRAVITY_HOME?.trim() || process.env.ANTIGRAVITY_HOME?.trim()
-      ? resolveRuntimeHomeInfo("antigravity").dir
-      : path.join(runtimeHomes.gemini.dir, "config"))
+    ? resolveAntigravityCompanionHomeDir(runtimeHomes.gemini.dir)
     : null;
 
   allowedRoots = Object.values(runtimeHomes).map(({ dir }) =>

@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-11-16T09:51:59.290Z",
+  "generatedAt": "2026-12-16T17:10:56.179Z",
   "registryName": "meta-kim-capabilities",
   "scope": "repo-canonical",
   "canonicalProjection": "config/capability-index/meta-kim-capabilities.json",
@@ -21,7 +21,7 @@
   ],
   "summary": {
     "totalAgents": 9,
-    "totalSkills": 25,
+    "totalSkills": 26,
     "totalHooks": 35,
     "totalMcpServers": 1,
     "totalMcpTools": 7,
@@ -213,8 +213,8 @@
         "type": "skills",
         "namespace": "canonical",
         "path": "canonical/skills/meta-theory/SKILL.md",
-        "size": 120426,
-        "modified": "2026-11-16T09:16:07.780Z"
+        "size": 120682,
+        "modified": "2026-12-16T16:20:25.537Z"
       },
       "repo:canonical:same-set-reusable-flow-for-project-file-inventor": {
         "id": "same-set-reusable-flow-for-project-file-inventor",
@@ -358,6 +358,15 @@
         "relativePath": "rhythm-orchestration.md",
         "size": 15533,
         "modified": "2026-11-16T09:16:07.782Z"
+      },
+      "repo:canonical-reference:runtime-antigravity": {
+        "id": "runtime-antigravity",
+        "type": "skills",
+        "namespace": "canonical-reference",
+        "path": "canonical/skills/meta-theory/references/runtime-antigravity.md",
+        "relativePath": "runtime-antigravity.md",
+        "size": 13642,
+        "modified": "2026-12-16T17:10:36.013Z"
       },
       "repo:canonical-reference:runtime-claude": {
         "id": "runtime-claude",

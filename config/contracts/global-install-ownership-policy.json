@@ -89,8 +89,8 @@
       "kinds": [
         "dir"
       ],
-      "base": "runtimeHome",
-      "path": "config/skills/meta-theory",
+      "base": "antigravityCompanionHome",
+      "path": "skills/meta-theory",
       "match": "exact"
     }
   ]

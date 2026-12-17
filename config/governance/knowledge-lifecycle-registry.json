@@ -1,5 +1,15 @@
 {
   "appliedTransitions": {
+    "antigravity-runtime-20261216:reviewed-active-host-reference": {
+      "appliedAt": "2026-12-16T16:48:02.000Z",
+      "approvalDigest": "sha256:15979a712ac37b9b62209d1e93d143ba0d13a452429ddee303493df191f584bd",
+      "candidateDigest": "sha256:2e26b0ecb7f82b2024bf2013acc10da176a93fb3975abbc023a1a416dcb394c9",
+      "fromStatus": "active",
+      "operation": "upgrade",
+      "rollbackPlanDigest": "sha256:d063ff3022567bb06393c45bdcebd35927fbec1fe2addc84b2d8dedcd631c855",
+      "targetRef": "canonical/skills/meta-theory/SKILL.md",
+      "toStatus": "active"
+    },
     "canary-fuse-20261111:task-progress-rollout": {
       "appliedAt": "2026-11-11T00:09:08.123Z",
       "approvalDigest": "sha256:9d04d9abf623b5273dcdc16d5090729227b0b264bd9b4dd8880d4efede6f4764",
@@ -227,9 +237,9 @@
       "foundational": true,
       "kind": "knowledge",
       "lifecycle": {
-        "changedAt": "2026-11-25T10:44:16.606Z",
-        "lastTransitionId": "github-ci-20261125:reviewed-warden-entry-source",
-        "reason": "An exact local review by the coordinating maintainer agent compared the registered baseline before b5ccee13, the failing source at 3fb5a56a, and the corrected skill. The wording retains Warden ownership of substantive Critical and Meta-Review, requires authorized native invocation evidence, and records unavailable routes as owner-reported. It restores the governed-entry wording and evidence lane responsibility covered by the existing structural check. This is an owner-authorized source review with no external signature or native Warden invocation claim."
+        "changedAt": "2026-12-16T16:48:02.000Z",
+        "lastTransitionId": "antigravity-runtime-20261216:reviewed-active-host-reference",
+        "reason": "Exact single-line delta review against baseline 204ce8bad7aa46a1409e6f30f3d99d1dbcaab2b88d105e0af6ce0eede1a4336c at 7beeedee: registers references/runtime-antigravity.md in the Active host and shared skills paragraph and distinguishes Google Antigravity (~/.gemini/config and .agents/) from Gemini CLI (~/.gemini/settings.json). All other SKILL.md bytes, stage barriers, Warden entry gates, foundational capabilities, and authority boundaries remain byte-identical. Local contributor source-binding review under user-authorized PR preparation; claims no external signature, native Warden execution, or formal runtime projection promotion."
       },
       "provenance": {
         "evidenceRefs": [
@@ -241,7 +251,7 @@
         ]
       },
       "replacementRefs": [],
-      "sourceDigest": "sha256:204ce8bad7aa46a1409e6f30f3d99d1dbcaab2b88d105e0af6ce0eede1a4336c",
+      "sourceDigest": "sha256:ea8c8483f78f2028247839960baab6bc62c112c7771ee4a96cd5120aa7d73638",
       "status": "active",
       "targetRef": "canonical/skills/meta-theory/SKILL.md"
     },
@@ -1018,6 +1028,39 @@
       "targetRef": "canonical/skills/meta-theory/SKILL.md",
       "toStatus": "active",
       "transitionId": "github-ci-20261125:reviewed-warden-entry-source"
+    },
+    {
+      "appliedAt": "2026-12-16T16:48:02.000Z",
+      "approvalDigest": "sha256:15979a712ac37b9b62209d1e93d143ba0d13a452429ddee303493df191f584bd",
+      "candidateDigest": "sha256:2e26b0ecb7f82b2024bf2013acc10da176a93fb3975abbc023a1a416dcb394c9",
+      "fromStatus": "active",
+      "operation": "upgrade",
+      "previousEntry": {
+        "executionClass": "execution_eligible",
+        "foundational": true,
+        "kind": "knowledge",
+        "lifecycle": {
+          "changedAt": "2026-11-25T10:44:16.606Z",
+          "lastTransitionId": "github-ci-20261125:reviewed-warden-entry-source",
+          "reason": "An exact local review by the coordinating maintainer agent compared the registered baseline before b5ccee13, the failing source at 3fb5a56a, and the corrected skill. The wording retains Warden ownership of substantive Critical and Meta-Review, requires authorized native invocation evidence, and records unavailable routes as owner-reported. It restores the governed-entry wording and evidence lane responsibility covered by the existing structural check. This is an owner-authorized source review with no external signature or native Warden invocation claim."
+        },
+        "provenance": {
+          "evidenceRefs": [
+            "AGENTS.md#Meta-Theory-Activation"
+          ],
+          "recordedAt": "2026-08-12T00:00:00.000Z",
+          "sourceRefs": [
+            "canonical/skills/meta-theory/SKILL.md"
+          ]
+        },
+        "replacementRefs": [],
+        "sourceDigest": "sha256:204ce8bad7aa46a1409e6f30f3d99d1dbcaab2b88d105e0af6ce0eede1a4336c",
+        "status": "active",
+        "targetRef": "canonical/skills/meta-theory/SKILL.md"
+      },
+      "targetRef": "canonical/skills/meta-theory/SKILL.md",
+      "toStatus": "active",
+      "transitionId": "antigravity-runtime-20261216:reviewed-active-host-reference"
     }
   ],
   "policy": {
@@ -1027,7 +1070,7 @@
     "referenceOnlyPromotion": false,
     "retiredRecordsRemainTombstones": true
   },
-  "revision": 22,
+  "revision": 23,
   "schemaVersion": "knowledge-lifecycle-registry-v1",
-  "updatedAt": "2026-11-25T10:44:16.606Z"
+  "updatedAt": "2026-12-16T16:48:02.000Z"
 }
