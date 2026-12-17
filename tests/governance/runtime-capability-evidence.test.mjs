@@ -11,6 +11,7 @@ import {
 import {
   digestRepositorySource,
   validateRuntimeCapabilityClaims,
+  validateRuntimeEvidenceLedger,
 } from "../../scripts/runtime-capability-evidence.mjs";
 
 const matrixPath = new URL("../../config/runtime-capability-matrix.json", import.meta.url);
@@ -297,6 +298,39 @@ test("P-130 rejects arbitrary HTTPS official sources and future evidence", () =>
   const swappedOpenClaw = fixtures();
   swappedOpenClaw.ledger.observations.find((entry) => entry.id === "openclaw.docs.agents.2026-07-28").sourceRefs = ["https://docs.openclaw.ai/cli/mcp"];
   assert.match(issuesFor(swappedOpenClaw.matrix, swappedOpenClaw.ledger).join("\n"), /does not prove capability agent/u);
+
+  const agyLedger = structuredClone(fixtures().ledger);
+  agyLedger.observations.push({
+    id: `antigravity.docs.surfaces.${matrix.lastReviewedAt}`,
+    runtime: "antigravity",
+    capabilities: ["skill", "skill discovery", "agent", "subagent", "hook", "MCP", "project rule file"],
+    observationClass: "official_docs",
+    runtimeModes: ["interactive_host"],
+    observedAt: matrix.lastReviewedAt,
+    sourceRefs: [
+      "https://antigravity.google/docs/skills",
+      "https://antigravity.google/docs/plugins",
+      "https://antigravity.google/docs/hooks",
+      "https://antigravity.google/docs/mcp",
+      "https://antigravity.google/docs/rules",
+    ],
+  });
+  assert.deepEqual(validateRuntimeEvidenceLedger(agyLedger, { now: REVIEW_CLOCK }).issues, []);
+
+  const mismatchedAgyLedger = structuredClone(fixtures().ledger);
+  mismatchedAgyLedger.observations.push({
+    id: `antigravity.docs.mismatch.${matrix.lastReviewedAt}`,
+    runtime: "antigravity",
+    capabilities: ["hook"],
+    observationClass: "official_docs",
+    runtimeModes: ["interactive_host"],
+    observedAt: matrix.lastReviewedAt,
+    sourceRefs: ["https://antigravity.google/docs/mcp"],
+  });
+  assert.match(
+    validateRuntimeEvidenceLedger(mismatchedAgyLedger, { now: REVIEW_CLOCK }).issues.join("\n"),
+    /does not prove capability hook/u,
+  );
 });
 
 test("P-130 binds repository projection sources by containment and SHA-256", () => {

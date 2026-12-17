@@ -63,6 +63,7 @@ import {
 import {
   globalAgentProjectionFileName,
   globalProjectionOwner,
+  resolveAntigravityCompanionHomeDir,
   resolveClaudeUserConfigPath,
   resolveRuntimeProfilesFromManifest,
   resolveRuntimeProjection,
@@ -391,7 +392,8 @@ function buildGlobalRemovalPolicy() {
       !relPath.split("/").some((segment) => !segment || segment === "." || segment === "..");
     const supportedBase = rule.base === "home" ||
       rule.base === "runtimeHome" ||
-      rule.base === "runtimeHomeParent";
+      rule.base === "runtimeHomeParent" ||
+      rule.base === "antigravityCompanionHome";
     if (
       !profile ||
       !profile.projection.assetTypes.includes(rule.assetType) ||
@@ -411,7 +413,9 @@ function buildGlobalRemovalPolicy() {
       ? path.resolve(homedir(), relPath)
       : rule.base === "runtimeHome"
         ? path.resolve(runtimeDir, relPath)
-        : path.resolve(path.dirname(runtimeDir), relPath);
+        : rule.base === "antigravityCompanionHome"
+          ? path.resolve(resolveAntigravityCompanionHomeDir(runtimeDir), relPath)
+          : path.resolve(path.dirname(runtimeDir), relPath);
     return { ...rule, rootPath };
   });
   const durableRule = ownershipPolicy.durableRuntimeBundle;

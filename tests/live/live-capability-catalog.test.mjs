@@ -42,9 +42,10 @@ test("shipped repository catalog exposes nine governed Meta Agents, not invented
 
 test("skills, hooks, MCP, plugins and commands distinguish directory registration from runtime activation", async () => {
   const catalog = await loadLiveCapabilityCatalog();
-  assert.equal(catalog.skills.length, 25);
+  assert.equal(catalog.skills.length, 26);
   assert.equal(catalog.counts.callableSkillPackages, 2);
-  assert.equal(catalog.counts.skillReferences, 23);
+  assert.equal(catalog.counts.skillReferences, 24);
+  assert.ok(catalog.skills.some((item) => item.id === "runtime-antigravity" && item.referenceOnly));
   assert.equal(catalog.hooks.length, 35);
   assert.equal(catalog.mcpServers.length, 1);
   assert.equal(catalog.mcpTools.length, 7);

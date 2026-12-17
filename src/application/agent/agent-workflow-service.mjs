@@ -463,6 +463,13 @@ export function createAgentWorkflowService({ projectRoot, agentStartService, pro
     return { ...(await agentStartService.getHosts()), executionScope };
   }
 
+  const getProfessionalDirectory = typeof agentStartService.getProfessionalDirectory === "function"
+    ? () => agentStartService.getProfessionalDirectory()
+    : undefined;
+  const getNativeDirectory = typeof agentStartService.getNativeDirectory === "function"
+    ? () => agentStartService.getNativeDirectory()
+    : undefined;
+
   async function refreshReceipt(key, record) {
     // The native intake owns live status only in the process that launched it.
     // A new process may show the saved decision, but never invent a resumed CLI.
@@ -669,7 +676,10 @@ export function createAgentWorkflowService({ projectRoot, agentStartService, pro
   }
 
   return Object.freeze({
-    getHosts, start, inspect, recordDecision, inspectDesign, recordDesign,
+    getHosts,
+    ...(getProfessionalDirectory && { getProfessionalDirectory }),
+    ...(getNativeDirectory && { getNativeDirectory }),
+    start, inspect, recordDecision, inspectDesign, recordDesign,
     inspectDesignDraft, startDesignDraft, inspectHandoff, prepareHandoff, close,
   });
 }

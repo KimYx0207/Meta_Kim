@@ -64,7 +64,7 @@ test("capability directory is GET-only and token-bound, without launching an Age
   assert.equal(catalog.observedRuntime, false);
   assert.equal(catalog.agents.length, 9);
   assert.equal(catalog.counts.callableSkillPackages, 2);
-  assert.equal(catalog.counts.skillReferences, 23);
+  assert.equal(catalog.counts.skillReferences, 24);
   assert.equal(catalog.counts.hooks, 35);
   assert.equal(catalog.counts.mcpTools, 7);
   assert.equal(catalog.counts.subagents, null);

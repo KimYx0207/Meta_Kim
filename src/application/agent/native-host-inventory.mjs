@@ -25,6 +25,20 @@ const MAX_CONFIG_NAME_LENGTH = 72;
 const NAME_PATTERN = /^[\p{L}\p{N}][\p{L}\p{N}._@ -]{0,71}$/u;
 const SECRET_NAME_PATTERN = /(?:sk-(?:ant|proj|live|test)-|gh[pousr]_|github_pat_|xox[baprs]-|bearer\s|api[_-]?key|secret|token|password|credential)/iu;
 const SAFE_FILE_NAME = /^[^/\\\u0000-\u001f\u007f]+$/u;
+const MAX_JSON_CONFIG_INHERIT_DEPTH = 4;
+const ANTIGRAVITY_HOOK_EVENTS = Object.freeze([
+  "SessionStart",
+  "PreToolUse",
+  "PostToolUse",
+  "PreInvocation",
+  "PostInvocation",
+  "Stop",
+]);
+const ANTIGRAVITY_PLUGIN_MANIFESTS = Object.freeze([
+  "plugin.json",
+  ".antigravity-plugin/plugin.json",
+  ".gemini-plugin/plugin.json",
+]);
 
 // These are reviewed native locations, not guessed installed-app directories.
 // Runtime home resolution is owned by meta-kim-sync-config.mjs; project paths
@@ -41,9 +55,10 @@ const NATIVE_SCOPES = Object.freeze({
   gemini: { project: ".gemini", global: "gemini", agents: "agents", skills: "skills",
     hooks: "hooks", plugins: "extensions", commands: "commands",
     projectConfigs: [".gemini/settings.json"], globalConfigs: ["settings.json"] },
-  antigravity: { project: ".agents", global: "antigravity", skills: "skills",
+  antigravity: { project: ".agents", global: "antigravity", agents: "agents", skills: "skills",
     hooks: "hooks", plugins: "plugins",
-    projectConfigs: [".agents/hooks.json"], globalConfigs: ["mcp_config.json", "hooks.json"] },
+    projectConfigs: [".agents/hooks.json", ".agents/mcp_config.json"],
+    globalConfigs: ["mcp_config.json", "hooks.json"] },
   zcode: { project: ".zcode", global: "zcode", agents: "agents", skills: "skills",
     hooks: "hooks", commands: "commands",
     projectConfigs: [".zcode/config.json"], globalConfigs: ["cli/config.json"] },
@@ -199,7 +214,211 @@ function namedKeys(value) {
     ? Object.keys(value).filter((name) => publicName(name)) : [];
 }
 
-function configSections(content, extension) {
+function plainObject(value) {
+  return value && typeof value === "object" && !Array.isArray(value) ? value : null;
+}
+
+function stripJsonc(text) {
+  let withoutComments = "";
+  let inString = false;
+  let escaped = false;
+  for (let i = 0; i < text.length; i += 1) {
+    const ch = text[i];
+    const next = text[i + 1];
+    if (inString) {
+      withoutComments += ch;
+      if (escaped) escaped = false;
+      else if (ch === "\\") escaped = true;
+      else if (ch === "\"") inString = false;
+      continue;
+    }
+    if (ch === "\"") {
+      inString = true;
+      withoutComments += ch;
+      continue;
+    }
+    if (ch === "/" && next === "/") {
+      i += 2;
+      while (i < text.length && text[i] !== "\n") i += 1;
+      if (i < text.length) withoutComments += "\n";
+      continue;
+    }
+    if (ch === "/" && next === "*") {
+      i += 2;
+      while (i < text.length && !(text[i] === "*" && text[i + 1] === "/")) i += 1;
+      i += 1;
+      withoutComments += " ";
+      continue;
+    }
+    withoutComments += ch;
+  }
+  let out = "";
+  inString = false;
+  escaped = false;
+  for (let i = 0; i < withoutComments.length; i += 1) {
+    const ch = withoutComments[i];
+    if (inString) {
+      out += ch;
+      if (escaped) escaped = false;
+      else if (ch === "\\") escaped = true;
+      else if (ch === "\"") inString = false;
+      continue;
+    }
+    if (ch === "\"") {
+      inString = true;
+      out += ch;
+      continue;
+    }
+    if (ch === ",") {
+      let lookahead = i + 1;
+      while (lookahead < withoutComments.length && /\s/u.test(withoutComments[lookahead])) {
+        lookahead += 1;
+      }
+      if (withoutComments[lookahead] === "}" || withoutComments[lookahead] === "]") continue;
+    }
+    out += ch;
+  }
+  return out;
+}
+
+function parseJsoncObject(content) {
+  try {
+    return plainObject(JSON.parse(content));
+  } catch {
+    try {
+      return plainObject(JSON.parse(stripJsonc(content)));
+    } catch {
+      return null;
+    }
+  }
+}
+
+function antigravityHookNames(parsed) {
+  const hooks = [];
+  for (const [hookName, groupSpec] of Object.entries(parsed)) {
+    if (!publicName(hookName)) continue;
+    const group = plainObject(groupSpec);
+    if (!group || group.enabled === false) continue;
+    if (ANTIGRAVITY_HOOK_EVENTS.some((event) => Array.isArray(group[event]) && group[event].length > 0)) {
+      hooks.push(hookName);
+    }
+  }
+  return hooks;
+}
+
+function parseAntigravityAgentFrontmatter(content) {
+  const match = content.match(/^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/u);
+  if (!match) return { name: null, enabled: true };
+  let name = null;
+  let subagent = null;
+  let mainAgent = null;
+  for (const line of match[1].split(/\r?\n/u)) {
+    const field = line.match(/^([A-Za-z][A-Za-z0-9_-]*):\s*(.*?)\s*$/u);
+    if (!field) continue;
+    const [, key, rawValue] = field;
+    const cleaned = rawValue.replace(/^['"]|['"]$/gu, "").trim();
+    if (key === "name" && cleaned) name = cleaned;
+    else if (key === "subagent") subagent = cleaned === "true" ? true : cleaned === "false" ? false : null;
+    else if (key === "mainAgent") mainAgent = cleaned === "true" ? true : cleaned === "false" ? false : null;
+  }
+  const enabled = !(subagent === false && mainAgent !== true);
+  return { name, enabled };
+}
+
+async function scanAntigravityAgents({ root, dir, scope, hostId, target, seen }) {
+  for (const entry of await directoryEntries(dir, root)) {
+    if (!entry.isFile() || !entry.name.endsWith(".md")) continue;
+    const candidate = path.join(dir, entry.name);
+    const contents = await readConfig(candidate, root);
+    if (!contents) continue;
+    const meta = parseAntigravityAgentFrontmatter(contents);
+    if (!meta.enabled) continue;
+    const fallbackLabel = entry.name.replace(/\.md$/iu, "");
+    addCapability(target, seen, hostId, "subagent_config", publicName(meta.name) ?? fallbackLabel, scope);
+  }
+}
+
+function toPosixRelative(root, candidate) {
+  return path.relative(root, candidate).split(path.sep).join("/");
+}
+
+function matchesLiteralExclude(itemName, itemRelPosix, excludeList) {
+  if (!Array.isArray(excludeList)) return false;
+  for (const rawPattern of excludeList) {
+    if (typeof rawPattern !== "string" || !rawPattern) continue;
+    if (!rawPattern.includes("/")) {
+      if (itemName === rawPattern) return true;
+      continue;
+    }
+    if (rawPattern.startsWith("/")) {
+      if (`/${itemRelPosix}`.endsWith(rawPattern)) return true;
+    } else if (itemRelPosix.endsWith(rawPattern)) {
+      return true;
+    }
+  }
+  return false;
+}
+
+function matchesDirectoryEntryIncludeOnly(itemName, includeOnlyList) {
+  if (!Array.isArray(includeOnlyList)) return true;
+  for (const rawPattern of includeOnlyList) {
+    if (typeof rawPattern !== "string" || !rawPattern) continue;
+    if (rawPattern.startsWith("/") || rawPattern.includes("..")) continue;
+    const normalized = rawPattern.replace(/\/+$/u, "");
+    if (normalized === itemName) return true;
+  }
+  return false;
+}
+
+function matchesInheritsIncludeOnly(itemName, itemRelPosix, includeOnlyList) {
+  if (!Array.isArray(includeOnlyList)) return true;
+  for (const rawPattern of includeOnlyList) {
+    if (typeof rawPattern !== "string" || !rawPattern) continue;
+    if (!rawPattern.includes("/")) {
+      if (itemName === rawPattern) return true;
+      continue;
+    }
+    if (rawPattern.startsWith("/")) {
+      if (`/${itemRelPosix}`.endsWith(rawPattern)) return true;
+    } else if (itemRelPosix.endsWith(rawPattern)) {
+      return true;
+    }
+  }
+  return false;
+}
+
+function resolveInScopeAntigravityPath(rawPath, configPath, scopeRoot) {
+  if (typeof rawPath !== "string" || !rawPath.trim() || rawPath.includes("\0")) return null;
+  const trimmed = rawPath.trim();
+  let candidate;
+  if (trimmed === "~" || trimmed.startsWith("~/") || trimmed.startsWith("~\\")) {
+    const rest = trimmed.slice(2);
+    candidate = rest ? path.resolve(os.homedir(), rest) : os.homedir();
+  } else if (path.isAbsolute(trimmed)) {
+    candidate = path.resolve(trimmed);
+  } else {
+    // Workspace `.agents/*.json` resolves relative paths against the directory
+    // containing `.agents` (the project root); global configs resolve in place.
+    const configDir = path.dirname(configPath);
+    const dotParent = path.basename(configDir) === ".agents" ? path.dirname(configDir) : configDir;
+    candidate = path.resolve(dotParent, trimmed);
+  }
+  return within(candidate, scopeRoot) ? candidate : null;
+}
+
+function literalExternalIncludedNames(includeOnlyList, excludeList) {
+  if (!Array.isArray(includeOnlyList)) return [];
+  const names = [];
+  for (const item of includeOnlyList) {
+    if (typeof item !== "string" || !item || item === "." || item.includes("..")
+      || item.includes("/") || item.includes("\\")) continue;
+    if (matchesLiteralExclude(item, item, excludeList)) continue;
+    if (publicName(item)) names.push(item);
+  }
+  return names;
+}
+
+function configSections(content, extension, { hostId = null, fileName = "" } = {}) {
   if (extension === ".toml") {
     const sections = { agents: [], mcp: [] };
     // Only bracket section names are interpreted. Never parse `command`,
@@ -212,26 +431,28 @@ function configSections(content, extension) {
     }
     return { agents: sections.agents, mcp: sections.mcp, hooks: [] };
   }
-  try {
-    const parsed = JSON.parse(content);
-    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return null;
-    const mcp = [parsed.mcpServers, parsed.mcp?.servers, parsed.mcp?.mcpServers]
-      .flatMap(namedKeys);
-    const agentConfigs = [parsed.agents, parsed.subagents].flatMap(namedKeys);
-    const hooks = [];
-    for (const [event, value] of Object.entries(parsed.hooks ?? {})) {
-      if (!publicName(event)) continue;
-      // Display event and number of configured matcher groups, but never
-      // expose a hook's executable command, arguments, paths or contents.
-      const count = Array.isArray(value) ? Math.min(value.length, 32) : 1;
-      for (let index = 0; index < count; index += 1) {
-        hooks.push(count === 1 ? event : `${event} ${index + 1}`);
-      }
-    }
-    return { agents: agentConfigs, mcp, hooks };
-  } catch {
-    return null;
+  if (hostId === "antigravity" && fileName === "hooks.json") {
+    const parsed = parseJsoncObject(content);
+    return parsed ? { agents: [], mcp: [], hooks: antigravityHookNames(parsed) } : null;
   }
+  const parsed = hostId === "antigravity" ? parseJsoncObject(content) : (() => {
+    try { return plainObject(JSON.parse(content)); } catch { return null; }
+  })();
+  if (!parsed) return null;
+  const mcp = [parsed.mcpServers, parsed.mcp?.servers, parsed.mcp?.mcpServers]
+    .flatMap(namedKeys);
+  const agentConfigs = [parsed.agents, parsed.subagents].flatMap(namedKeys);
+  const hooks = [];
+  for (const [event, value] of Object.entries(parsed.hooks ?? {})) {
+    if (!publicName(event)) continue;
+    // Display event and number of configured matcher groups, but never
+    // expose a hook's executable command, arguments, paths or contents.
+    const count = Array.isArray(value) ? Math.min(value.length, 32) : 1;
+    for (let index = 0; index < count; index += 1) {
+      hooks.push(count === 1 ? event : `${event} ${index + 1}`);
+    }
+  }
+  return { agents: agentConfigs, mcp, hooks };
 }
 
 async function scanConfigs({ scopeRoot, scope, hostId, configPaths, target, seen }) {
@@ -239,7 +460,10 @@ async function scanConfigs({ scopeRoot, scope, hostId, configPaths, target, seen
     if (!within(configPath, scopeRoot)) continue;
     const contents = await readConfig(configPath, scopeRoot);
     if (!contents) continue;
-    const sections = configSections(contents, path.extname(configPath).toLowerCase());
+    const sections = configSections(contents, path.extname(configPath).toLowerCase(), {
+      hostId,
+      fileName: path.basename(configPath).toLowerCase(),
+    });
     if (!sections) continue;
     for (const name of sections.agents) {
       addCapability(target, seen, hostId, "subagent_config", name, scope);
@@ -249,6 +473,156 @@ async function scanConfigs({ scopeRoot, scope, hostId, configPaths, target, seen
     }
     for (const name of sections.hooks) {
       addCapability(target, seen, hostId, "hook", name, scope);
+    }
+  }
+}
+
+async function readAntigravityPluginManifest(pluginDir, scopeRoot) {
+  for (const relativeManifest of ANTIGRAVITY_PLUGIN_MANIFESTS) {
+    const manifestPath = path.join(pluginDir, ...relativeManifest.split("/"));
+    const contents = await readConfig(manifestPath, scopeRoot);
+    if (!contents) continue;
+    const parsed = parseJsoncObject(contents);
+    if (parsed) return parsed;
+  }
+  return null;
+}
+
+async function scanAntigravityPluginDir({ pluginDir, fallbackName, scopeRoot, scope, target, seen }) {
+  if (await safeKind(pluginDir, scopeRoot) !== "directory") return;
+  const manifest = await readAntigravityPluginManifest(pluginDir, scopeRoot);
+  const pluginLabel = publicName(manifest?.name) ?? fallbackName;
+  addCapability(target, seen, "antigravity", "plugin", pluginLabel, scope);
+  // A plugin that ships `"disabled": true` remains listed in the plugin catalog,
+  // while none of its bundled agents, skills, hooks or MCP servers load.
+  if (manifest?.disabled === true) return;
+  const common = { root: scopeRoot, scope, hostId: "antigravity", target, seen };
+  await scanAntigravityAgents({ ...common, dir: path.join(pluginDir, "agents") });
+  await scanSkills({ ...common, dir: path.join(pluginDir, "skills") });
+  // Native Antigravity plugins strictly load hooks.json and mcp_config.json
+  // from the plugin root (extension hooks/hooks.json staging does not run).
+  await scanConfigs({
+    ...common,
+    scopeRoot,
+    configPaths: [
+      path.join(pluginDir, "hooks.json"),
+      path.join(pluginDir, "mcp_config.json"),
+    ],
+  });
+}
+
+async function scanAntigravityPlugins({ root, dir, scope, target, seen }) {
+  for (const entry of await directoryEntries(dir, root)) {
+    if (!entry.isDirectory()) continue;
+    await scanAntigravityPluginDir({
+      pluginDir: path.join(dir, entry.name),
+      fallbackName: entry.name,
+      scopeRoot: root,
+      scope,
+      target,
+      seen,
+    });
+  }
+}
+
+async function collectAntigravityJsonItems({
+  configPath,
+  scopeRoot,
+  kind,
+  depth = 0,
+  visited = new Set(),
+}) {
+  if (depth > MAX_JSON_CONFIG_INHERIT_DEPTH || !within(configPath, scopeRoot)) return [];
+  const normalizedConfig = path.resolve(configPath);
+  if (visited.has(normalizedConfig)) return [];
+  const nextVisited = new Set(visited);
+  nextVisited.add(normalizedConfig);
+  const contents = await readConfig(normalizedConfig, scopeRoot);
+  if (!contents) return [];
+  const parsed = parseJsoncObject(contents);
+  if (!parsed) return [];
+  const collected = [];
+
+  if (Array.isArray(parsed.inherits)) {
+    for (const rawInherit of parsed.inherits.slice(0, MAX_DIRECTORY_ITEMS)) {
+      const inheritSpec = plainObject(rawInherit);
+      if (!inheritSpec || typeof inheritSpec.path !== "string") continue;
+      const inScopeConfig = resolveInScopeAntigravityPath(inheritSpec.path, normalizedConfig, scopeRoot);
+      if (inScopeConfig) {
+        const inherited = await collectAntigravityJsonItems({
+          configPath: inScopeConfig,
+          scopeRoot,
+          kind,
+          depth: depth + 1,
+          visited: nextVisited,
+        });
+        for (const item of inherited) {
+          if (!matchesInheritsIncludeOnly(item.name, item.relPosix, inheritSpec.include_only)) continue;
+          if (matchesLiteralExclude(item.name, item.relPosix, inheritSpec.exclude)) continue;
+          collected.push(item);
+        }
+      } else if (kind === "skills") {
+        // Never touch paths outside scopeRoot; record only sanitized literal
+        // skill names explicitly enumerated in include_only.
+        for (const name of literalExternalIncludedNames(inheritSpec.include_only, inheritSpec.exclude)) {
+          collected.push({ name, relPosix: name, dirPath: null });
+        }
+      }
+    }
+  }
+
+  if (Array.isArray(parsed.entries)) {
+    for (const rawEntry of parsed.entries.slice(0, MAX_DIRECTORY_ITEMS)) {
+      const entrySpec = plainObject(rawEntry);
+      if (!entrySpec || typeof entrySpec.path !== "string") continue;
+      const inScopeDir = resolveInScopeAntigravityPath(entrySpec.path, normalizedConfig, scopeRoot);
+      if (inScopeDir) {
+        for (const entry of await directoryEntries(inScopeDir, scopeRoot)) {
+          if (!entry.isDirectory()) continue;
+          const itemDir = path.join(inScopeDir, entry.name);
+          if (kind === "skills" && await safeKind(path.join(itemDir, "SKILL.md"), scopeRoot) !== "file") {
+            continue;
+          }
+          const relPosix = toPosixRelative(scopeRoot, itemDir);
+          if (!matchesDirectoryEntryIncludeOnly(entry.name, entrySpec.include_only)) continue;
+          if (matchesLiteralExclude(entry.name, relPosix, entrySpec.exclude)) continue;
+          collected.push({ name: entry.name, relPosix, dirPath: itemDir });
+        }
+      } else if (kind === "skills") {
+        for (const name of literalExternalIncludedNames(entrySpec.include_only, entrySpec.exclude)) {
+          collected.push({ name, relPosix: name, dirPath: null });
+        }
+      }
+    }
+  }
+
+  return collected;
+}
+
+async function scanAntigravityJsonConfigs({ base, scopeRoot, scope, target, seen }) {
+  const skillsItems = await collectAntigravityJsonItems({
+    configPath: path.join(base, "skills.json"),
+    scopeRoot,
+    kind: "skills",
+  });
+  for (const item of skillsItems) {
+    addCapability(target, seen, "antigravity", "skill", item.name, scope);
+  }
+  const pluginItems = await collectAntigravityJsonItems({
+    configPath: path.join(base, "plugins.json"),
+    scopeRoot,
+    kind: "plugins",
+  });
+  for (const item of pluginItems) {
+    if (item.dirPath) {
+      await scanAntigravityPluginDir({
+        pluginDir: item.dirPath,
+        fallbackName: item.name,
+        scopeRoot,
+        scope,
+        target,
+        seen,
+      });
     }
   }
 }
@@ -267,6 +641,7 @@ async function scanHostScope({ hostId, spec, scope, projectRoot, runtimeHomeReso
   if (await safeKind(base, scopeRoot) === "directory") {
     if (spec.agents) {
       if (hostId === "openclaw") await scanOpenClawAgents({ ...common, dir: path.join(base, spec.agents) });
+      else if (hostId === "antigravity") await scanAntigravityAgents({ ...common, dir: path.join(base, spec.agents) });
       else await scanNamedFiles({ ...common, dir: path.join(base, spec.agents),
         kind: "subagent_config", extensions: hostId === "codex" ? [".toml"] : [".md"], depth: 1 });
     }
@@ -275,13 +650,18 @@ async function scanHostScope({ hostId, spec, scope, projectRoot, runtimeHomeReso
     }
     if (spec.hooks) await scanNamedFiles({ ...common, dir: path.join(base, spec.hooks),
       kind: "hook", extensions: [".mjs", ".js", ".sh", ".ps1", ".json", ".py", ".md"], depth: 1 });
-    if (spec.plugins) await scanNamedFiles({ ...common, dir: path.join(base, spec.plugins),
-      kind: "plugin", extensions: [".json", ".mjs", ".js", ".md"], depth: 0 });
-    if (spec.plugins) {
+    if (spec.plugins && hostId === "antigravity") {
+      await scanAntigravityPlugins({ ...common, dir: path.join(base, spec.plugins) });
+    } else if (spec.plugins) {
+      await scanNamedFiles({ ...common, dir: path.join(base, spec.plugins),
+        kind: "plugin", extensions: [".json", ".mjs", ".js", ".md"], depth: 0 });
       for (const entry of await directoryEntries(path.join(base, spec.plugins), scopeRoot)) {
         if (!entry.isDirectory()) continue;
         addCapability(target, seen, hostId, "plugin", entry.name, scope);
       }
+    }
+    if (hostId === "antigravity") {
+      await scanAntigravityJsonConfigs({ base, scopeRoot, scope, target, seen });
     }
     if (spec.commands) await scanNamedFiles({ ...common, dir: path.join(base, spec.commands),
       kind: "command", extensions: [".md", ".toml"], depth: 1 });
