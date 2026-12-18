@@ -45,6 +45,7 @@ import {
 } from "./codex-config-merge.mjs";
 import {
   CATEGORIES,
+  directoryClosureEntriesSync,
   directoryClosureSync,
   manifestPathFor,
   openRecorder,
@@ -788,6 +789,77 @@ async function liveBundleMatchesCandidate(layout, identity, sourcePackageSha256)
   return current === candidateLockContent(identity, sourcePackageSha256);
 }
 
+// A durable bundle store can be shared by several HOMEs when their Claude
+// profiles live in one directory. Each install manifest only sees its own HOME,
+// so a record in one manifest cannot prove that the directory on disk is the
+// same instance that HOME installed. The HOME that creates a bundle directory
+// therefore leaves an owner record in the store itself, outside the bundle
+// closure, and only that HOME may later retire the bundle.
+const DURABLE_MCP_BUNDLE_OWNER_DIR = ".meta-kim-bundle-owners";
+
+function durableMcpBundleOwnerRecordPath(runtimeRoot, bundleDir) {
+  return path.join(
+    runtimeRoot,
+    DURABLE_MCP_BUNDLE_OWNER_DIR,
+    `${path.relative(runtimeRoot, bundleDir)}.json`,
+  );
+}
+
+// The record also pins the identity of the directory it was written for:
+// device, inode and creation time. A directory that was removed and created
+// again at the same path, for example by another HOME whose installer writes
+// no owner record, has a different identity, so the stale record no longer
+// claims it. A file system that reports no inode or creation time cannot pin
+// the directory; its record holds no identity and the bundle is never retired.
+async function durableMcpBundleDirectoryIdentity(directoryPath) {
+  const stat = await fs.lstat(directoryPath, { bigint: true });
+  if (!stat.isDirectory() || stat.ino === 0n || stat.birthtimeNs <= 0n) return null;
+  return {
+    dev: String(stat.dev),
+    ino: String(stat.ino),
+    birthtimeNs: String(stat.birthtimeNs),
+  };
+}
+
+function durableMcpBundleOwnerRecordContent(bundleDir, directoryIdentity) {
+  return `${JSON.stringify({
+    schemaVersion: 2,
+    bundleDir: path.resolve(bundleDir),
+    installManifest: path.resolve(manifestPathFor("global")),
+    directoryIdentity,
+  }, null, 2)}\n`;
+}
+
+// Parses a record and returns it only when it names this bundle and this
+// HOME's install manifest.
+function parseOwnDurableMcpBundleOwnerRecord(raw, bundleDir) {
+  let record;
+  try {
+    record = JSON.parse(raw);
+  } catch {
+    return null;
+  }
+  if (
+    record?.schemaVersion !== 2 ||
+    typeof record.bundleDir !== "string" ||
+    typeof record.installManifest !== "string" ||
+    packagePathKey(record.bundleDir) !== packagePathKey(path.resolve(bundleDir)) ||
+    packagePathKey(record.installManifest) !== packagePathKey(path.resolve(manifestPathFor("global")))
+  ) return null;
+  return record;
+}
+
+async function writeDurableMcpBundleOwnerRecord(layout) {
+  await writeUtf8FileAtomic(
+    durableMcpBundleOwnerRecordPath(layout.runtimeRoot, layout.bundleDir),
+    durableMcpBundleOwnerRecordContent(
+      layout.bundleDir,
+      await durableMcpBundleDirectoryIdentity(layout.bundleDir),
+    ),
+    "durable-mcp-bundle-owner",
+  );
+}
+
 function recordDurableMcpBundle(layout) {
   recordSafe((rec) => rec.recordDir(layout.bundleDir, {
     source: "sync-global-meta-theory",
@@ -1020,6 +1092,7 @@ async function materializeDurableMcpRuntime(plan) {
       throw new Error("Injected durable MCP post_rename_verify failure.");
     }
     await verifyDurableMcpLayout(layout, identity, sourcePackageSha256);
+    await writeDurableMcpBundleOwnerRecord(layout);
   } catch (error) {
     const rollbackErrors = [];
     if (promoted && await pathExists(layout.bundleDir)) {
@@ -3440,6 +3513,484 @@ async function rollbackGlobalSyncTransaction(
   }
 }
 
+// Every update materializes the durable Claude MCP bundle under a new version
+// directory, so a server that is still running keeps its files. This step
+// bounds that growth: after a committed sync it retires superseded bundles that
+// still hold exactly the bytes this installer recorded and that the Claude MCP
+// configuration does not mention. The current version and the most recently
+// installed earlier version always stay.
+const RETAINED_SUPERSEDED_DURABLE_MCP_BUNDLES = 1;
+const DURABLE_MCP_BUNDLE_PURPOSE = "claude-global-mcp-runtime-bundle";
+
+function jsonMentionsPathWithin(value, directoryPath) {
+  if (typeof value === "string") {
+    const portable = (text) => {
+      const forward = text.replaceAll("\\", "/");
+      return process.platform === "win32" ? forward.toLowerCase() : forward;
+    };
+    const needle = portable(path.resolve(directoryPath));
+    const haystack = portable(value);
+    return haystack === needle || haystack.includes(`${needle}/`);
+  }
+  if (Array.isArray(value)) {
+    return value.some((item) => jsonMentionsPathWithin(item, directoryPath));
+  }
+  if (value && typeof value === "object") {
+    return Object.values(value).some((item) => jsonMentionsPathWithin(item, directoryPath));
+  }
+  return false;
+}
+
+function durableMcpBundleMatchesRecord(directoryPath, entry) {
+  const closure = directoryClosureSync(directoryPath);
+  return Boolean(closure) &&
+    closure.sha256 === entry.directoryClosureSha256 &&
+    closure.entryCount === entry.directoryClosureEntryCount;
+}
+
+// Only the HOME named by the store-level owner record may retire a bundle.
+// A missing, unreadable or foreign record means another HOME may have
+// installed the directory and may still launch it, so the bundle stays.
+async function durableMcpBundleOwnerBlocker(entry, runtimeRoot) {
+  const recordPath = durableMcpBundleOwnerRecordPath(runtimeRoot, entry.path);
+  let raw;
+  try {
+    raw = await fs.readFile(recordPath, "utf8");
+  } catch (error) {
+    return error?.code === "ENOENT"
+      ? "no owner record in the runtime store shows that this HOME installed it"
+      : "its owner record in the runtime store could not be read";
+  }
+  const record = parseOwnDurableMcpBundleOwnerRecord(raw, entry.path);
+  if (!record) {
+    return "its owner record in the runtime store names another installation";
+  }
+  if (!record.directoryIdentity) {
+    return "this file system cannot confirm that it is the directory this HOME installed";
+  }
+  return (await durableMcpBundleDirectoryIdentityMatches(entry.path, record))
+    ? null
+    : "it is not the directory this HOME installed (it was removed and created again)";
+}
+
+async function durableMcpBundleDirectoryIdentityMatches(directoryPath, record) {
+  const current = await durableMcpBundleDirectoryIdentity(directoryPath).catch(() => null);
+  const recorded = record?.directoryIdentity;
+  return Boolean(
+    current && recorded &&
+    current.dev === recorded.dev &&
+    current.ino === recorded.ino &&
+    current.birthtimeNs === recorded.birthtimeNs,
+  );
+}
+
+async function removeDurableMcpBundleOwnerRecord(runtimeRoot, bundleDir) {
+  const recordPath = durableMcpBundleOwnerRecordPath(runtimeRoot, bundleDir);
+  const raw = await fs.readFile(recordPath, "utf8").catch(() => null);
+  // Another HOME may have installed the same version after the removal; its
+  // record is left alone.
+  if (raw === null || !parseOwnDurableMcpBundleOwnerRecord(raw, bundleDir)) return;
+  await fs.rm(recordPath, { force: true }).catch(() => {});
+}
+
+async function supersededDurableMcpBundleBlocker(entry, { runtimeBaseDir, runtimeRoot, claudeConfigs }) {
+  if (claudeConfigs.some((config) => jsonMentionsPathWithin(config, entry.path))) {
+    return "the Claude MCP configuration still refers to it";
+  }
+  const ownerBlocker = await durableMcpBundleOwnerBlocker(entry, runtimeRoot);
+  if (ownerBlocker) return ownerBlocker;
+  try {
+    if (
+      !(await directoryChainHasNoLinks(runtimeBaseDir, entry.path)) ||
+      !pathIsWithin(await fs.realpath(runtimeRoot), await fs.realpath(entry.path))
+    ) {
+      return "its path contains a link or leaves the runtime store";
+    }
+  } catch {
+    return "its path could not be inspected";
+  }
+  if (
+    typeof entry.directoryClosureSha256 !== "string" ||
+    !Number.isFinite(entry.directoryClosureEntryCount)
+  ) {
+    return "the manifest holds no content record for it";
+  }
+  if (!durableMcpBundleMatchesRecord(entry.path, entry)) {
+    return "its contents differ from the recorded install";
+  }
+  return null;
+}
+
+// Claude profiles whose CLAUDE_CONFIG_DIR share a parent directory share one
+// runtime store but keep separate MCP configurations. A bundle is in use while
+// any configuration this installer has written to still mentions it, not only
+// the configuration of the profile being synced.
+async function readClaudeMcpConfigsSharingStore(plan, manifest) {
+  const configPaths = new Map([[packagePathKey(plan.configPath), plan.configPath]]);
+  for (const entry of manifest?.entries ?? []) {
+    if (
+      entry.source === "sync-global-meta-theory" &&
+      entry.kind === "mcp-server" &&
+      entry.purpose === "claude-global-mcp" &&
+      typeof entry.path === "string" &&
+      path.isAbsolute(entry.path)
+    ) {
+      configPaths.set(packagePathKey(entry.path), entry.path);
+    }
+  }
+  const configs = [];
+  for (const configPath of configPaths.values()) {
+    try {
+      if (await pathExists(configPath)) {
+        configs.push(JSON.parse(await fs.readFile(configPath, "utf8")));
+      }
+    } catch {
+      return null;
+    }
+  }
+  return configs;
+}
+
+// Test-only failure points for retirement; several may be combined with commas.
+function injectedRetirementFailure(point) {
+  return (process.env.META_KIM_TEST_FAIL_DURABLE_MCP_AT ?? "").split(",").includes(point);
+}
+
+// Removes exactly the entries of a verified directory closure instead of the
+// whole tree. Each file and link is compared with its closure entry right
+// before it is unlinked, and directories are removed only once empty, so
+// anything added after the final closure check stays where it was written.
+// Returns whether the directory itself is gone.
+async function removeVerifiedDirectoryClosure(directoryPath, closureEntries) {
+  const absolute = (entry) => path.join(directoryPath, ...entry.path.split("/"));
+  const missing = (error) => error?.code === "ENOENT";
+  // Every level from the staged root down to the parent of a target must
+  // still be a plain directory, so a recorded directory that was swapped for
+  // a link never leads the removal outside the staged bundle.
+  const parentsArePlainDirectories = async (relativePath) => {
+    const segments = relativePath.split("/").slice(0, -1);
+    let cursor = directoryPath;
+    for (const segment of [null, ...segments]) {
+      if (segment) cursor = path.join(cursor, segment);
+      const stat = await fs.lstat(cursor).catch(() => null);
+      if (!stat || stat.isSymbolicLink() || !stat.isDirectory()) return false;
+    }
+    return true;
+  };
+  if (injectedRetirementFailure("retire_delete")) {
+    throw new Error("Injected durable MCP retire_delete failure.");
+  }
+  for (const entry of closureEntries.filter((item) => item.kind !== "dir")) {
+    const target = absolute(entry);
+    if (!(await parentsArePlainDirectories(entry.path))) continue;
+    let stat;
+    try {
+      stat = await fs.lstat(target);
+    } catch (error) {
+      if (missing(error)) continue;
+      throw error;
+    }
+    if (entry.kind === "file") {
+      if (!stat.isFile()) continue;
+      const bytes = await fs.readFile(target);
+      if (bytes.length !== entry.size || sha256Text(bytes) !== entry.sha256) continue;
+    } else if (!stat.isSymbolicLink() || (await fs.readlink(target)) !== entry.target) {
+      continue;
+    }
+    await fs.unlink(target).catch((error) => {
+      if (!missing(error)) throw error;
+    });
+  }
+  const directories = closureEntries
+    .filter((item) => item.kind === "dir")
+    .map((item) => item.path)
+    .sort((left, right) => right.split("/").length - left.split("/").length);
+  const removeIfEmpty = async (target) => {
+    try {
+      await fs.rmdir(target);
+      return true;
+    } catch (error) {
+      if (missing(error)) return true;
+      if (["ENOTEMPTY", "EEXIST"].includes(error?.code)) return false;
+      throw error;
+    }
+  };
+  for (const relativePath of directories) {
+    const target = path.join(directoryPath, ...relativePath.split("/"));
+    const stat = await fs.lstat(target).catch(() => null);
+    if (!stat || stat.isSymbolicLink() || !stat.isDirectory()) continue;
+    if (!(await parentsArePlainDirectories(relativePath))) continue;
+    await removeIfEmpty(target);
+  }
+  return removeIfEmpty(directoryPath);
+}
+
+async function retireSupersededDurableMcpBundles(plan) {
+  if (!plan?.identity || !plan?.packageManifest) return;
+  const runtimeBaseDir = path.resolve(path.dirname(runtimeHomes.claude.dir));
+  const currentLayout = resolveDurableMetaKimRuntimeLayout(
+    runtimeBaseDir,
+    plan.identity,
+    plan.packageManifest,
+    process.execPath,
+    "claude",
+  );
+  const bundleParent = path.dirname(currentLayout.bundleDir);
+  const manifest = readManifest(manifestPathFor("global"));
+  const recordedBySync = (entry) =>
+    entry.source === "sync-global-meta-theory" &&
+    typeof entry.path === "string" &&
+    path.isAbsolute(entry.path);
+  const superseded = (manifest?.entries ?? [])
+    .filter((entry) =>
+      recordedBySync(entry) &&
+      entry.kind === "dir" &&
+      entry.purpose === DURABLE_MCP_BUNDLE_PURPOSE &&
+      packagePathKey(path.dirname(entry.path)) === packagePathKey(bundleParent) &&
+      isStrictSemVer(path.basename(entry.path)) &&
+      packagePathKey(entry.path) !== packagePathKey(currentLayout.bundleDir))
+    .sort((left, right) =>
+      String(right.installedAt ?? "").localeCompare(String(left.installedAt ?? "")));
+  const candidates = [];
+  for (const entry of superseded.slice(RETAINED_SUPERSEDED_DURABLE_MCP_BUNDLES)) {
+    if (await pathExists(entry.path)) candidates.push(entry);
+  }
+  if (candidates.length === 0) return;
+
+  const claudeConfigs = await readClaudeMcpConfigsSharingStore(plan, manifest);
+  if (!claudeConfigs) return;
+
+  const recorder = openRecorder({
+    scope: "global",
+    metaKimVersion: plan.identity.packageVersion,
+    requireExistingValidManifest: true,
+  });
+  const trackedPurposes = new Set(
+    ["package-manifest", "cli", "server"].map((label) => `${DURABLE_MCP_BUNDLE_PURPOSE}:${label}`),
+  );
+  const bundleFileRecords = (entry) => manifest.entries.filter((fileEntry) =>
+    recordedBySync(fileEntry) &&
+    fileEntry.kind === "file" &&
+    trackedPurposes.has(fileEntry.purpose) &&
+    pathIsWithin(entry.path, fileEntry.path));
+  const forgetBundleRecords = (entry) => {
+    recorder.forget(entry.path, entry.purpose);
+    for (const fileEntry of bundleFileRecords(entry)) {
+      recorder.forget(fileEntry.path, fileEntry.purpose);
+    }
+  };
+  // A bundle that is back at its own path with exactly the recorded bytes is
+  // still this installer's, so its records return and a later sync retries.
+  const recordBundleAgain = async (entry) => {
+    const again = openRecorder({
+      scope: "global",
+      metaKimVersion: plan.identity.packageVersion,
+      requireExistingValidManifest: true,
+    });
+    again.recordDir(entry.path, {
+      source: entry.source,
+      purpose: entry.purpose,
+      category: entry.category,
+      // Keeps its place in the retention order.
+      installedAt: entry.installedAt,
+    });
+    for (const fileEntry of bundleFileRecords(entry)) {
+      again.recordFile(fileEntry.path, {
+        source: fileEntry.source,
+        purpose: fileEntry.purpose,
+        category: fileEntry.category,
+        runtimeTarget: fileEntry.runtimeTarget ?? undefined,
+        installedAt: fileEntry.installedAt,
+      });
+    }
+    const result = await again.flush();
+    return result.ok;
+  };
+  const staged = [];
+  const stranded = [];
+  const preserved = [];
+  const retired = [];
+  const report = () => {
+    if (retired.length > 0) {
+      console.log(
+        `${C.green}✓${C.reset} ${C.dim}Removed ${retired.length} superseded durable MCP bundle(s) from ${bundleParent}: ${retired.join(", ")}${C.reset}`,
+      );
+    }
+    if (preserved.length > 0) {
+      console.log(
+        `${C.yellow}⊘${C.reset} ${C.dim}Kept superseded durable MCP bundle(s): ${preserved.join("; ")}${C.reset}`,
+      );
+    }
+  };
+  // Every staged bundle is moved back even if an earlier one fails, and each
+  // one that stays at its staged path is named with both locations.
+  const restoreStaged = async () => {
+    for (const item of staged.splice(0)) {
+      try {
+        if (injectedRetirementFailure("retire_rollback_restore")) {
+          throw new Error("Injected durable MCP retire_rollback_restore failure.");
+        }
+        await renameDirectoryWithRetry(item.stagedPath, item.entry.path);
+      } catch {
+        preserved.push(
+          `${path.basename(item.entry.path)} (it could not be moved back after a failed retirement; it is kept at ${item.stagedPath}; move it back to ${item.entry.path} manually)`,
+        );
+      }
+    }
+  };
+  try {
+    for (const entry of candidates) {
+      const blocker = await supersededDurableMcpBundleBlocker(entry, {
+        runtimeBaseDir,
+        runtimeRoot: currentLayout.runtimeRoot,
+        claudeConfigs,
+      });
+      if (blocker) {
+        preserved.push(`${path.basename(entry.path)} (${blocker})`);
+        continue;
+      }
+      const stagedPath = path.join(
+        bundleParent,
+        `.meta-kim-runtime-retired-${process.pid}-${randomUUID()}`,
+      );
+      assertHomeBound(stagedPath);
+      await assertRealHomeBound(stagedPath);
+      if (process.env.META_KIM_TEST_CONCURRENT_DURABLE_MCP_EDIT === "pre_retire_rename") {
+        await fs.writeFile(
+          path.join(entry.path, "user-concurrent-runtime-file.txt"),
+          "preserve concurrent bundle edit\n",
+          "utf8",
+        );
+      }
+      try {
+        await renameDirectoryWithRetry(entry.path, stagedPath);
+      } catch (error) {
+        if (!isRetryableDirectoryLock(error)) throw error;
+        preserved.push(`${path.basename(entry.path)} (it is in use)`);
+        continue;
+      }
+      // Another process may have changed the bundle between the closure check
+      // and the rename. Ownership is only forgotten for the exact recorded
+      // bytes; anything else goes back in place with its manifest records.
+      const ownerRecord = parseOwnDurableMcpBundleOwnerRecord(
+        await fs.readFile(durableMcpBundleOwnerRecordPath(currentLayout.runtimeRoot, entry.path), "utf8")
+          .catch(() => ""),
+        entry.path,
+      );
+      if (
+        !durableMcpBundleMatchesRecord(stagedPath, entry) ||
+        !(await durableMcpBundleDirectoryIdentityMatches(stagedPath, ownerRecord))
+      ) {
+        const restored = await (
+          injectedRetirementFailure("retire_restore")
+            ? Promise.reject(new Error("Injected durable MCP retire_restore failure."))
+            : renameDirectoryWithRetry(stagedPath, entry.path)
+        ).then(() => true, () => false);
+        if (restored) {
+          preserved.push(`${path.basename(entry.path)} (its contents changed while it was being retired)`);
+          continue;
+        }
+        // The recorded path no longer exists, so the manifest stops claiming
+        // it and the directory stays where it is as unknown content.
+        forgetBundleRecords(entry);
+        stranded.push(entry);
+        preserved.push(
+          `${path.basename(entry.path)} (its contents changed while it was being retired and it could not be moved back; it is kept at ${stagedPath}; move it back to ${entry.path} manually)`,
+        );
+        continue;
+      }
+      staged.push({ entry, stagedPath });
+      forgetBundleRecords(entry);
+    }
+    if (staged.length > 0 || stranded.length > 0) {
+      const result = injectedRetirementFailure("retire_manifest")
+        ? { ok: false, error: "Injected durable MCP retire_manifest failure." }
+        : await recorder.flush();
+      if (!result.ok) throw new Error(result.error ?? "install manifest flush failed");
+    }
+  } catch (error) {
+    await restoreStaged();
+    report();
+    throw error;
+  }
+
+  for (const { entry, stagedPath } of staged) {
+    if (process.env.META_KIM_TEST_CONCURRENT_DURABLE_MCP_EDIT === "pre_retire_delete") {
+      await fs.writeFile(
+        path.join(stagedPath, "user-concurrent-runtime-file.txt"),
+        "preserve concurrent bundle edit\n",
+        "utf8",
+      );
+    }
+    const finalClosure = directoryClosureEntriesSync(stagedPath);
+    if (
+      !finalClosure ||
+      finalClosure.sha256 !== entry.directoryClosureSha256 ||
+      finalClosure.entryCount !== entry.directoryClosureEntryCount
+    ) {
+      // The manifest no longer claims it, so the changed directory is kept as
+      // unknown content rather than deleted.
+      await renameDirectoryWithRetry(stagedPath, entry.path).catch(() => {});
+      const keptAt = (await pathExists(entry.path)) ? entry.path : stagedPath;
+      const manualNote = keptAt === stagedPath ? `; move it back to ${entry.path} manually` : "";
+      preserved.push(`${path.basename(entry.path)} (its contents changed while it was being retired; kept at ${keptAt}${manualNote})`);
+      continue;
+    }
+    if (process.env.META_KIM_TEST_CONCURRENT_DURABLE_MCP_EDIT === "during_retire_delete") {
+      await fs.writeFile(
+        path.join(stagedPath, "user-concurrent-runtime-file.txt"),
+        "preserve concurrent bundle edit\n",
+        "utf8",
+      );
+    }
+    if (process.env.META_KIM_TEST_CONCURRENT_DURABLE_MCP_EDIT === "swap_retire_subdir") {
+      // A recorded directory is replaced by a link to a byte-identical copy
+      // outside the staged bundle.
+      const outside = path.join(bundleParent, ".meta-kim-test-swapped-outside");
+      await fs.rename(path.join(stagedPath, "node_modules"), outside);
+      await fs.symlink(outside, path.join(stagedPath, "node_modules"), "dir");
+    }
+    let deleteError = null;
+    const deleted = await removeVerifiedDirectoryClosure(stagedPath, finalClosure.entries).catch((error) => {
+      deleteError = error;
+      return null;
+    });
+    if (deleted === null) {
+      preserved.push(`${path.basename(entry.path)} (${await keepUndeletedBundle(entry, stagedPath, deleteError)})`);
+      continue;
+    }
+    await removeDurableMcpBundleOwnerRecord(currentLayout.runtimeRoot, entry.path);
+    if (deleted) {
+      retired.push(path.basename(entry.path));
+      continue;
+    }
+    // Only files added after the final check remain. They go back to the path
+    // they were written for, as content the installer does not own.
+    await renameDirectoryWithRetry(stagedPath, entry.path).catch(() => {});
+    const keptAt = (await pathExists(entry.path)) ? entry.path : stagedPath;
+    const manualNote = keptAt === stagedPath ? `; move them back to ${entry.path} manually` : "";
+    preserved.push(`${path.basename(entry.path)} (its recorded files were removed; files added while it was being retired were kept at ${keptAt}${manualNote})`);
+  }
+  report();
+
+  // Describes where a bundle that could not be deleted now is, and whether the
+  // install manifest still records it.
+  async function keepUndeletedBundle(entry, stagedPath, error) {
+    const reason = `it could not be deleted (${error?.message ?? error})`;
+    const movedBack = await renameDirectoryWithRetry(stagedPath, entry.path).then(() => true, () => false);
+    const keptAt = movedBack ? entry.path : stagedPath;
+    const manualNote = movedBack ? "" : `; move it back to ${entry.path} manually`;
+    if (!durableMcpBundleMatchesRecord(keptAt, entry)) {
+      await removeDurableMcpBundleOwnerRecord(currentLayout.runtimeRoot, entry.path);
+      return `${reason}; some of its files were removed and the rest are kept at ${keptAt}${manualNote}`;
+    }
+    if (movedBack && await recordBundleAgain(entry).catch(() => false)) {
+      return `${reason}; kept at ${keptAt}`;
+    }
+    return `${reason}; kept at ${keptAt}${manualNote}; the install manifest no longer records it`;
+  }
+}
+
 function globalManifestPartialFailure(reasons) {
   return new Error(
     `Global sync is partial because install manifest persistence failed: ${reasons}. ` +
@@ -3603,6 +4154,13 @@ async function runSync() {
     console.log(
       `${C.green}✓${C.reset} ${C.dim}Install manifest: ${result.path} (${result.entries} entries)${C.reset}`,
     );
+    // The sync above is committed. A failed retirement keeps every bundle and
+    // must not roll the committed update back.
+    await retireSupersededDurableMcpBundles(mcpPlan).catch((error) => {
+      console.warn(
+        `${C.yellow}⚠${C.reset} ${C.dim}Superseded durable MCP bundles were kept: ${error?.message ?? error}${C.reset}`,
+      );
+    });
   }
   } catch (error) {
     try {
