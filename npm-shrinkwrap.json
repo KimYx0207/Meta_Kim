@@ -10,7 +10,7 @@
       "hasInstallScript": true,
       "license": "Apache-2.0",
       "dependencies": {
-        "@inquirer/prompts": "^8.5.2",
+        "@inquirer/prompts": "^9.0.0",
         "@modelcontextprotocol/sdk": "^1.29.0",
         "zod": "^4.4.3"
       },
@@ -34,27 +34,27 @@
       }
     },
     "node_modules/@inquirer/ansi": {
-      "version": "2.0.10",
-      "resolved": "https://registry.npmjs.org/@inquirer/ansi/-/ansi-2.0.10.tgz",
-      "integrity": "sha512-dwrc+1aqVZpHNkNDswXGtn1typ+Pxpo5FHZRyBw1le7onEJUkPUkYOY1FIFC1LvFMYUqqLuWBwElhAmencL7MQ==",
+      "version": "3.0.0",
+      "resolved": "https://registry.npmjs.org/@inquirer/ansi/-/ansi-3.0.0.tgz",
+      "integrity": "sha512-8pNussqb3nGqsQsCVy88QFufzJ6rd+S0oVbyGgAEnADlUgUGK2pmZa+jTKGLKLeaklgybN9e28ADhccrT/TAgQ==",
       "license": "MIT",
       "engines": {
-        "node": ">=23.5.0 || ^22.13.0 || ^20.17.0"
+        "node": "^22.22.2 || ^24.15.0 || >=26.0.0"
       }
     },
     "node_modules/@inquirer/checkbox": {
-      "version": "5.2.8",
-      "resolved": "https://registry.npmjs.org/@inquirer/checkbox/-/checkbox-5.2.8.tgz",
-      "integrity": "sha512-NY/S1EalQhlonqhwwsarrcnkH7s9ByQuvjWYdk1jB2Gb9EPQJjKkhCTWjM3yQ0UpHaLm1XbIL89b+32G8rhO5w==",
+      "version": "6.0.0",
+      "resolved": "https://registry.npmjs.org/@inquirer/checkbox/-/checkbox-6.0.0.tgz",
+      "integrity": "sha512-D9AkyqcipQsUvdGv5Lt1gGR70fIsF4N97atL93rxZPlfUHTStWgVv/DBmteUprNBYsSRH6j0LYcF5hy9WhFdww==",
       "license": "MIT",
       "dependencies": {
-        "@inquirer/ansi": "^2.0.10",
-        "@inquirer/core": "^12.0.6",
-        "@inquirer/figures": "^2.0.10",
-        "@inquirer/type": "4.2.1"
+        "@inquirer/ansi": "^3.0.0",
+        "@inquirer/core": "^13.0.0",
+        "@inquirer/figures": "^3.0.0",
+        "@inquirer/type": "5.0.0"
       },
       "engines": {
-        "node": ">=23.5.0 || ^22.13.0 || ^20.17.0"
+        "node": "^22.22.2 || ^24.15.0 || >=26.0.0"
       },
       "peerDependencies": {
         "@types/node": ">=18"
@@ -66,16 +66,16 @@
       }
     },
     "node_modules/@inquirer/confirm": {
-      "version": "6.3.5",
-      "resolved": "https://registry.npmjs.org/@inquirer/confirm/-/confirm-6.3.5.tgz",
-      "integrity": "sha512-BJ59BOyURiZiAxdr9AuRu38/k+rV+DcTIM2fUF/c/BXrab6H8zMZTTOl3LgkSJH96Xob2vOJxDiBkHiz32Xx2w==",
+      "version": "7.0.0",
+      "resolved": "https://registry.npmjs.org/@inquirer/confirm/-/confirm-7.0.0.tgz",
+      "integrity": "sha512-tGTIicOClKThpxfQuGZZXSsWlYPUHA6nIXrmsSpzUe3nDTqp+yz4CMR9Yk7/g89aW7iRAIOvCTtsx1XHey4UBQ==",
       "license": "MIT",
       "dependencies": {
-        "@inquirer/core": "^12.0.6",
-        "@inquirer/type": "4.2.1"
+        "@inquirer/core": "^13.0.0",
+        "@inquirer/type": "5.0.0"
       },
       "engines": {
-        "node": ">=23.5.0 || ^22.13.0 || ^20.17.0"
+        "node": "^22.22.2 || ^24.15.0 || >=26.0.0"
       },
       "peerDependencies": {
         "@types/node": ">=18"
@@ -87,21 +87,22 @@
       }
     },
     "node_modules/@inquirer/core": {
-      "version": "12.0.6",
-      "resolved": "https://registry.npmjs.org/@inquirer/core/-/core-12.0.6.tgz",
-      "integrity": "sha512-5yxn2LsJ8Tu4ei2a+yNkmFRhM/cb+JMEsEs/AW6CCOnBnpMy4IjYiPMFyHtYq8weOmlTyqqCx40y0DsD7OsEPw==",
+      "version": "13.0.0",
+      "resolved": "https://registry.npmjs.org/@inquirer/core/-/core-13.0.0.tgz",
+      "integrity": "sha512-4c9wWVTqyCLzwf7reqClSmlnRlAxSny90b+FujztqtpICw+hrU9hDLvuflE20y/vQYuMV6e3N8xIPuQKfKw+dQ==",
       "license": "MIT",
       "dependencies": {
-        "@inquirer/ansi": "^2.0.10",
-        "@inquirer/figures": "^2.0.10",
-        "@inquirer/type": "4.2.1",
+        "@inquirer/ansi": "^3.0.0",
+        "@inquirer/figures": "^3.0.0",
+        "@inquirer/type": "5.0.0",
         "cli-width": "^4.1.0",
+        "fast-string-width": "^3.0.2",
         "fast-wrap-ansi": "^0.2.0",
-        "mute-stream": "^3.0.0",
+        "mute-stream": "^4.0.0",
         "signal-exit": "^4.1.0"
       },
       "engines": {
-        "node": ">=23.5.0 || ^22.13.0 || ^20.17.0"
+        "node": "^22.22.2 || ^24.15.0 || >=26.0.0"
       },
       "peerDependencies": {
         "@types/node": ">=18"
@@ -113,17 +114,17 @@
       }
     },
     "node_modules/@inquirer/editor": {
-      "version": "5.3.6",
-      "resolved": "https://registry.npmjs.org/@inquirer/editor/-/editor-5.3.6.tgz",
-      "integrity": "sha512-Z5SOeRC5VNkINfKN4rY8BSaYKb3GYi8iSEqZZRqogsE2GhBBToQ0Xw25SbI+4bcatLzU009mZ5d9EuJNiJuUCg==",
+      "version": "6.0.0",
+      "resolved": "https://registry.npmjs.org/@inquirer/editor/-/editor-6.0.0.tgz",
+      "integrity": "sha512-cOj1GNjAL7mtBo6NMGZy6/BSl2YLyjoXsm/7Xk5J6OAzC9b6hclfbi12i0jc/cDpMKnUmn+oEER2Yo8GXRI9tQ==",
       "license": "MIT",
       "dependencies": {
-        "@inquirer/core": "^12.0.6",
-        "@inquirer/external-editor": "^3.0.7",
-        "@inquirer/type": "4.2.1"
+        "@inquirer/core": "^13.0.0",
+        "@inquirer/external-editor": "^4.0.0",
+        "@inquirer/type": "5.0.0"
       },
       "engines": {
-        "node": ">=23.5.0 || ^22.13.0 || ^20.17.0"
+        "node": "^22.22.2 || ^24.15.0 || >=26.0.0"
       },
       "peerDependencies": {
         "@types/node": ">=18"
@@ -135,16 +136,16 @@
       }
     },
     "node_modules/@inquirer/expand": {
-      "version": "5.1.8",
-      "resolved": "https://registry.npmjs.org/@inquirer/expand/-/expand-5.1.8.tgz",
-      "integrity": "sha512-dMEnTkpLqzM/sbILwL7QJgx9iX5hoEM8+bh6shgwd9mYJamdOnth7y2mMaFd08Glj9AXEFKllWcGYyBqnJsHrA==",
+      "version": "6.0.0",
+      "resolved": "https://registry.npmjs.org/@inquirer/expand/-/expand-6.0.0.tgz",
+      "integrity": "sha512-AvGBQ5lNoA5ifPPYioSwXcmFVtnwD48y2ySRPnbO3gySgQFNDOc2kzjCaa8t3dIRW8j1qYmZa+QtIF0mtDFksw==",
       "license": "MIT",
       "dependencies": {
-        "@inquirer/core": "^12.0.6",
-        "@inquirer/type": "4.2.1"
+        "@inquirer/core": "^13.0.0",
+        "@inquirer/type": "5.0.0"
       },
       "engines": {
-        "node": ">=23.5.0 || ^22.13.0 || ^20.17.0"
+        "node": "^22.22.2 || ^24.15.0 || >=26.0.0"
       },
       "peerDependencies": {
         "@types/node": ">=18"
@@ -156,16 +157,16 @@
       }
     },
     "node_modules/@inquirer/external-editor": {
-      "version": "3.0.7",
-      "resolved": "https://registry.npmjs.org/@inquirer/external-editor/-/external-editor-3.0.7.tgz",
-      "integrity": "sha512-enNqTJpojgISCG+a5acjnfJ02hcRTFUBVm8uXiCY40PRPZtSzFnNLskOTU+kDUUEODYma90syxuea1rRtUFh0Q==",
+      "version": "4.0.0",
+      "resolved": "https://registry.npmjs.org/@inquirer/external-editor/-/external-editor-4.0.0.tgz",
+      "integrity": "sha512-/e75oDjQzMygyqwgwaD03KwZ3pj4+1NJbEf6T0eTG5DX246XwXmKF85YOD39QnPo5a764zyrcWN52pppgSQllQ==",
       "license": "MIT",
       "dependencies": {
         "chardet": "^2.1.1",
         "iconv-lite": "^0.7.2"
       },
       "engines": {
-        "node": ">=23.5.0 || ^22.13.0 || ^20.17.0"
+        "node": "^22.22.2 || ^24.15.0 || >=26.0.0"
       },
       "peerDependencies": {
         "@types/node": ">=18"
@@ -177,25 +178,25 @@
       }
     },
     "node_modules/@inquirer/figures": {
-      "version": "2.0.10",
-      "resolved": "https://registry.npmjs.org/@inquirer/figures/-/figures-2.0.10.tgz",
-      "integrity": "sha512-51elrUJV3jZpvD0ygz8+U10Kc6+Lzqln+/tYmnbhy6jo5oXpE6hMCcv+OTBC0enwJXsb3JIuT3VtEinRNCSK2A==",
+      "version": "3.0.0",
+      "resolved": "https://registry.npmjs.org/@inquirer/figures/-/figures-3.0.0.tgz",
+      "integrity": "sha512-ky0IXEptzTbT/z8OhIbk2L/jl3VMHMsdROXZPgMgsrdZQrMaTumKVA9hydmSt9nJnhBTdDKY3yF5u1/0sBJQ4A==",
       "license": "MIT",
       "engines": {
-        "node": ">=23.5.0 || ^22.13.0 || ^20.17.0"
+        "node": "^22.22.2 || ^24.15.0 || >=26.0.0"
       }
     },
     "node_modules/@inquirer/input": {
-      "version": "5.1.9",
-      "resolved": "https://registry.npmjs.org/@inquirer/input/-/input-5.1.9.tgz",
-      "integrity": "sha512-2Vd5T7lTxfgJMpAd3aOu6bQpbUnCU7tBgvTQIZkP/7juJzmRmTM2t5XfOCuirFduWLTSJI/WZp32Cq1E01TVeg==",
+      "version": "6.0.0",
+      "resolved": "https://registry.npmjs.org/@inquirer/input/-/input-6.0.0.tgz",
+      "integrity": "sha512-ZNBZwrlSFeeupSxQNubeO1bWLKWkaTk6LThCJS77EcpgmCotcaEjEr8Cf2ceGU8+WJTj4xG3Q6otwFeiF5f2Mg==",
       "license": "MIT",
       "dependencies": {
-        "@inquirer/core": "^12.0.6",
-        "@inquirer/type": "4.2.1"
+        "@inquirer/core": "^13.0.0",
+        "@inquirer/type": "5.0.0"
       },
       "engines": {
-        "node": ">=23.5.0 || ^22.13.0 || ^20.17.0"
+        "node": "^22.22.2 || ^24.15.0 || >=26.0.0"
       },
       "peerDependencies": {
         "@types/node": ">=18"
@@ -207,16 +208,16 @@
       }
     },
     "node_modules/@inquirer/number": {
-      "version": "4.2.6",
-      "resolved": "https://registry.npmjs.org/@inquirer/number/-/number-4.2.6.tgz",
-      "integrity": "sha512-22LnGGCDm1M/pKXxxF8n6ppr/1IztdsxqeqeBRUMTTNnJTkjIBiAkewiDM4u/gjtazj/FvZS+nk9AbO/vEcBFQ==",
+      "version": "5.0.0",
+      "resolved": "https://registry.npmjs.org/@inquirer/number/-/number-5.0.0.tgz",
+      "integrity": "sha512-Mgxw/f5L7WlfibOxTxSaFzI30m90rf9jF0uoI8mkqlrD1A6C2Zzr0NsHixtYD6+sV3BIK+giPGhFw4mVxIyYbA==",
       "license": "MIT",
       "dependencies": {
-        "@inquirer/core": "^12.0.6",
-        "@inquirer/type": "4.2.1"
+        "@inquirer/core": "^13.0.0",
+        "@inquirer/type": "5.0.0"
       },
       "engines": {
-        "node": ">=23.5.0 || ^22.13.0 || ^20.17.0"
+        "node": "^22.22.2 || ^24.15.0 || >=26.0.0"
       },
       "peerDependencies": {
         "@types/node": ">=18"
@@ -228,17 +229,17 @@
       }
     },
     "node_modules/@inquirer/password": {
-      "version": "5.2.5",
-      "resolved": "https://registry.npmjs.org/@inquirer/password/-/password-5.2.5.tgz",
-      "integrity": "sha512-0v0wLQA4uhWbybmdH6oPl7ooxCiymNylkvi2gCSc+mA5ZQB6QoJLVhoHq12T82lhozpp9fpMJnJkC1nJrU/A+A==",
+      "version": "6.0.0",
+      "resolved": "https://registry.npmjs.org/@inquirer/password/-/password-6.0.0.tgz",
+      "integrity": "sha512-gEJ/W6drDvcam59YN0zKkDU9ygjnwOB7nlnPnWOi2oh6j8HmsmfxUWQ8CeW1OTmQHx/6ozqXWn1XWkrdUO2mIw==",
       "license": "MIT",
       "dependencies": {
-        "@inquirer/ansi": "^2.0.10",
-        "@inquirer/core": "^12.0.6",
-        "@inquirer/type": "4.2.1"
+        "@inquirer/ansi": "^3.0.0",
+        "@inquirer/core": "^13.0.0",
+        "@inquirer/type": "5.0.0"
       },
       "engines": {
-        "node": ">=23.5.0 || ^22.13.0 || ^20.17.0"
+        "node": "^22.22.2 || ^24.15.0 || >=26.0.0"
       },
       "peerDependencies": {
         "@types/node": ">=18"
@@ -250,24 +251,24 @@
       }
     },
     "node_modules/@inquirer/prompts": {
-      "version": "8.7.5",
-      "resolved": "https://registry.npmjs.org/@inquirer/prompts/-/prompts-8.7.5.tgz",
-      "integrity": "sha512-l/IWwC+QhOyXgxkZloOh+n5quGzc1m5ZawyzBmoizCZaxbJeLRdS3pStoqg/JVInJRXaG5aHMhjK6H6oYiBC9A==",
+      "version": "9.0.0",
+      "resolved": "https://registry.npmjs.org/@inquirer/prompts/-/prompts-9.0.0.tgz",
+      "integrity": "sha512-HYgPpvwYk/TNWZJ7jVxU19/OEyS5r875vjnNwyy4oylAT5fZh8NKY6QlRX34PXTZILrcvxej7D0rZxi41GRg5Q==",
       "license": "MIT",
       "dependencies": {
-        "@inquirer/checkbox": "^5.2.8",
-        "@inquirer/confirm": "^6.3.5",
-        "@inquirer/editor": "^5.3.6",
-        "@inquirer/expand": "^5.1.8",
-        "@inquirer/input": "^5.1.9",
-        "@inquirer/number": "^4.2.6",
-        "@inquirer/password": "^5.2.5",
-        "@inquirer/rawlist": "^5.3.8",
-        "@inquirer/search": "^4.3.6",
-        "@inquirer/select": "^5.2.8"
+        "@inquirer/checkbox": "^6.0.0",
+        "@inquirer/confirm": "^7.0.0",
+        "@inquirer/editor": "^6.0.0",
+        "@inquirer/expand": "^6.0.0",
+        "@inquirer/input": "^6.0.0",
+        "@inquirer/number": "^5.0.0",
+        "@inquirer/password": "^6.0.0",
+        "@inquirer/rawlist": "^6.0.0",
+        "@inquirer/search": "^5.0.0",
+        "@inquirer/select": "^6.0.0"
       },
       "engines": {
-        "node": ">=23.5.0 || ^22.13.0 || ^20.17.0"
+        "node": "^22.22.2 || ^24.15.0 || >=26.0.0"
       },
       "peerDependencies": {
         "@types/node": ">=18"
@@ -279,16 +280,16 @@
       }
     },
     "node_modules/@inquirer/rawlist": {
-      "version": "5.3.8",
-      "resolved": "https://registry.npmjs.org/@inquirer/rawlist/-/rawlist-5.3.8.tgz",
-      "integrity": "sha512-h+6Y4pPvYvuRbksn1kIBdD9tCYD+E468W5sIcVfLmoLP5IasnY0r33N+r+46ej/P8b2PCREjyKR+MnnfPGdTzg==",
+      "version": "6.0.0",
+      "resolved": "https://registry.npmjs.org/@inquirer/rawlist/-/rawlist-6.0.0.tgz",
+      "integrity": "sha512-8+DY+YnuW9ORlHK90plcCkIfztRntfEDi/TXwa1qLGeK0oQ9XHEIcN2TV9YxFCW63GVvwE3XVCYq2OdvCLngYQ==",
       "license": "MIT",
       "dependencies": {
-        "@inquirer/core": "^12.0.6",
-        "@inquirer/type": "4.2.1"
+        "@inquirer/core": "^13.0.0",
+        "@inquirer/type": "5.0.0"
       },
       "engines": {
-        "node": ">=23.5.0 || ^22.13.0 || ^20.17.0"
+        "node": "^22.22.2 || ^24.15.0 || >=26.0.0"
       },
       "peerDependencies": {
         "@types/node": ">=18"
@@ -300,17 +301,17 @@
       }
     },
     "node_modules/@inquirer/search": {
-      "version": "4.3.6",
-      "resolved": "https://registry.npmjs.org/@inquirer/search/-/search-4.3.6.tgz",
-      "integrity": "sha512-JZj9ttkIvuaFQIc2oxsyqC1ad05WL02ku6W/INVKTCzNaVq1KkhP3AfTRC0m7OWlKZyw+EWwPBFZfYiG9jF6Yw==",
+      "version": "5.0.0",
+      "resolved": "https://registry.npmjs.org/@inquirer/search/-/search-5.0.0.tgz",
+      "integrity": "sha512-QOCAuveiETw7r+YWP0dvYwOmEiiVfiwkR3PAjhkZMFNeHR+EkMY7FHZDIxU3Wx0m2VmeR0NhWeUFYYMY5ai2pw==",
       "license": "MIT",
       "dependencies": {
-        "@inquirer/core": "^12.0.6",
-        "@inquirer/figures": "^2.0.10",
-        "@inquirer/type": "4.2.1"
+        "@inquirer/core": "^13.0.0",
+        "@inquirer/figures": "^3.0.0",
+        "@inquirer/type": "5.0.0"
       },
       "engines": {
-        "node": ">=23.5.0 || ^22.13.0 || ^20.17.0"
+        "node": "^22.22.2 || ^24.15.0 || >=26.0.0"
       },
       "peerDependencies": {
         "@types/node": ">=18"
@@ -322,18 +323,18 @@
       }
     },
     "node_modules/@inquirer/select": {
-      "version": "5.2.8",
-      "resolved": "https://registry.npmjs.org/@inquirer/select/-/select-5.2.8.tgz",
-      "integrity": "sha512-BklkkAAOpjdCfuQw5fVGcDuhKxA7T1iBpn6b2JUvDDdkIsO3Ftlg+WnWUCVpkUBFagL2o036OFW+xL4lC9wIPw==",
+      "version": "6.0.0",
+      "resolved": "https://registry.npmjs.org/@inquirer/select/-/select-6.0.0.tgz",
+      "integrity": "sha512-MLurEATHk4YQMT7p9gHU1ISse0GsYlajzsOXx1+kdyMqmA6ntj+nSBQcK+T274Wj0rzQnUoHEqrOmcypgl9ysw==",
       "license": "MIT",
       "dependencies": {
-        "@inquirer/ansi": "^2.0.10",
-        "@inquirer/core": "^12.0.6",
-        "@inquirer/figures": "^2.0.10",
-        "@inquirer/type": "4.2.1"
+        "@inquirer/ansi": "^3.0.0",
+        "@inquirer/core": "^13.0.0",
+        "@inquirer/figures": "^3.0.0",
+        "@inquirer/type": "5.0.0"
       },
       "engines": {
-        "node": ">=23.5.0 || ^22.13.0 || ^20.17.0"
+        "node": "^22.22.2 || ^24.15.0 || >=26.0.0"
       },
       "peerDependencies": {
         "@types/node": ">=18"
@@ -345,12 +346,12 @@
       }
     },
     "node_modules/@inquirer/type": {
-      "version": "4.2.1",
-      "resolved": "https://registry.npmjs.org/@inquirer/type/-/type-4.2.1.tgz",
-      "integrity": "sha512-lDkPsnv5M5CcYB2T1qTc3dobNTPkVr4DU3Ic2Q6SW8/qVRHgvzdRdmVZ6YqG9Ag1aJTeMsLU0s0WPRh3CZWDQQ==",
+      "version": "5.0.0",
+      "resolved": "https://registry.npmjs.org/@inquirer/type/-/type-5.0.0.tgz",
+      "integrity": "sha512-hfKzrHRF+4MP/xhKEIDKw37ZiltPj8HvELkd27ejuu9u0ux7aVuilOt/kh51KgvOyrTDdP/FhpWJWcSO+xUyQw==",
       "license": "MIT",
       "engines": {
-        "node": ">=23.5.0 || ^22.13.0 || ^20.17.0"
+        "node": "^22.22.2 || ^24.15.0 || >=26.0.0"
       },
       "peerDependencies": {
         "@types/node": ">=18"
@@ -846,9 +847,9 @@
       "license": "BSD-3-Clause"
     },
     "node_modules/fast-wrap-ansi": {
-      "version": "0.2.2",
-      "resolved": "https://registry.npmjs.org/fast-wrap-ansi/-/fast-wrap-ansi-0.2.2.tgz",
-      "integrity": "sha512-7F2Fl+TjRSenLqlU3UjSH0iyqopqoZIu7eZVpEirP2g1GtWa2G/ecEmBdgz31+Mxr+ELclgg6sokpSFIQiZ02Q==",
+      "version": "0.2.4",
+      "resolved": "https://registry.npmjs.org/fast-wrap-ansi/-/fast-wrap-ansi-0.2.4.tgz",
+      "integrity": "sha512-JOeD2reFcbgF7Qz7OXH6wZ+BQUGGJYvMBjYl6wGJHhAe2sLahOawXXMYdoV37pGZnjp/RY5d5XFijOgO20CWMw==",
       "license": "MIT",
       "dependencies": {
         "fast-string-width": "^3.0.2"
