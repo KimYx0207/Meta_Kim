@@ -1915,3 +1915,20 @@ test("listProjects walks independent projects at once and answers in registry or
     "the answer is ordered by the registry, not by which disk finished first; otherwise the project list reshuffles between two identical requests",
   );
 });
+
+test("an explicit project reference resolves past the catalog scan limit", async (t) => {
+  const roots = await Promise.all([makeProject("scan-a"), makeProject("scan-b"), makeProject("scan-c")]);
+  t.after(() => Promise.all(roots.map((root) => rm(root, { recursive: true, force: true }))));
+  await writeArtifact(roots[2], "meta-past-limit");
+  const rows = roots.map((root) => registryEntry(root));
+  const catalog = createLiveHubProjectCatalog({ listJoinedProjects: async () => rows, maxProjects: 2 });
+
+  const listed = await catalog.listProjects();
+  assert.deepEqual(listed.map((project) => project.projectRef), [rows[0].projectRef, rows[1].projectRef]);
+  const target = rows[2].projectRef;
+  assert.equal((await catalog.resolveProject(target))?.projectRef, target);
+  const described = await catalog.describeProject(target);
+  assert.equal(described.projectRef, target);
+  assert.deepEqual(described.sessions.map((session) => session.runId), ["meta-past-limit"]);
+  assert.equal(await catalog.describeProject("project-000000000000"), null);
+});

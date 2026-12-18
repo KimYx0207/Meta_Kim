@@ -764,3 +764,38 @@ test("past the freshness window the catalog is served from what is in hand while
     "a list older than the stale window has to be replaced before it is served, or a finished run stays on the panel forever",
   );
 });
+
+test("an explicit Hub link opens an enrolled project the bounded catalog did not list", async (t) => {
+  const listedProject = { projectRef: "project-aaaaaaaaaaaa", repoRoot: "C:\\private\\listed", displayName: "Listed", updatedAt: "2026-08-26T09:00:00.000Z", status: "idle", activeSessionId: null, sessionCount: 1, sessions: [{ sessionId: "meta-listed-run", runId: "meta-listed-run", title: "Listed run", status: "completed", updatedAt: "2026-08-26T09:00:00.000Z", active: false }] };
+  const pastLimit = { projectRef: "project-bbbbbbbbbbbb", repoRoot: "C:\\private\\past-limit", displayName: "Past limit", updatedAt: "2026-08-26T08:00:00.000Z", status: "idle", activeSessionId: null, sessionCount: 1, sessions: [{ sessionId: "meta-target-run", runId: "meta-target-run", title: "Target run", status: "completed", updatedAt: "2026-08-26T08:00:00.000Z", active: false }] };
+  const byRef = new Map([listedProject, pastLimit].map((project) => [project.projectRef, project]));
+  const calls = [];
+  const controller = createLiveControlRoomServer({
+    globalHub: true,
+    hubCatalog: {
+      profile: "default",
+      listProjects: async () => [{ ...listedProject }],
+      resolveProject: async (projectRef) => (byRef.has(projectRef) ? { ...byRef.get(projectRef) } : null),
+      describeProject: async (projectRef) => (byRef.has(projectRef) ? { ...byRef.get(projectRef) } : null),
+    },
+    createProjectService: ({ projectRef, repoRoot }) => ({
+      getSnapshot: async (runId) => {
+        calls.push({ projectRef, repoRoot, runId });
+        return snapshot(runId);
+      },
+    }),
+  });
+  t.after(() => controller.close());
+  const address = await controller.start();
+  const query = `projectId=${pastLimit.projectRef}&runId=meta-target-run`;
+
+  const catalog = await (await fetch(`${address.url}/api/projects?${query}`)).json();
+  assert.deepEqual(catalog.selected, { projectId: pastLimit.projectRef, runId: "meta-target-run" });
+  assert.equal(catalog.projects.some((project) => project.projectId === listedProject.projectRef), true);
+  const selectedSnapshot = await fetch(`${address.url}/api/snapshot?${query}`);
+  assert.equal(selectedSnapshot.status, 200);
+  assert.equal((await selectedSnapshot.json()).run.runId, "meta-target-run");
+  assert.deepEqual(calls.at(-1), { projectRef: pastLimit.projectRef, repoRoot: pastLimit.repoRoot, runId: "meta-target-run" });
+  const defaultCatalog = await (await fetch(`${address.url}/api/projects`)).json();
+  assert.deepEqual(defaultCatalog.projects.map((project) => project.projectId), [listedProject.projectRef]);
+});

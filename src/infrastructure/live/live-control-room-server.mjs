@@ -626,7 +626,14 @@ export function createLiveControlRoomServer(options = {}) {
 
   const publicHubCatalog = async ({ requestedProjectId = null, requestedRunId = null, refresh = false } = {}) => {
     await nativeBindings.read({ catalog: true });
-    const durableProjects = await readHubProjects({ refresh });
+    const listedProjects = await readHubProjects({ refresh });
+    // The listing stops at the catalog scan limit. An explicit link still opens an
+    // enrolled project that sorts past it, so describe that one project and add it.
+    const requestedUnlisted = requestedProjectId && typeof hubCatalog.describeProject === "function" &&
+      !listedProjects.some((project) => project.projectRef === requestedProjectId)
+      ? await hubCatalog.describeProject(requestedProjectId)
+      : null;
+    const durableProjects = requestedUnlisted ? [...listedProjects, requestedUnlisted] : listedProjects;
     if (requestedRunId) {
       // Catalog rows intentionally omit filesystem roots. Resolve the enrolled
       // selection through the private boundary, as snapshot reads already do.

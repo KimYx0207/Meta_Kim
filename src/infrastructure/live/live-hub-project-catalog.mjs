@@ -1241,7 +1241,7 @@ export function createLiveHubProjectCatalog(options = {}) {
   const selectionPolicy = options.selectionPolicy || loadLiveDefaultSelectionPolicy();
   const scanPolicy = options.scanPolicy || loadLiveCatalogScanPolicy();
 
-  const validatedProjects = async () => {
+  const registryEntries = async () => {
     let entries;
     try {
       // The shared registry helper also supports writers and initializes its
@@ -1255,19 +1255,29 @@ export function createLiveHubProjectCatalog(options = {}) {
     } catch {
       return [];
     }
-    if (!Array.isArray(entries)) return [];
+    return Array.isArray(entries) ? entries : [];
+  };
+
+  const validatedProjects = async () => {
     const projects = [];
-    for (const entry of entries.slice(0, maxProjects)) {
+    for (const entry of (await registryEntries()).slice(0, maxProjects)) {
       const project = await validateProjectEntry(entry);
       if (project) projects.push(project);
     }
     return projects;
   };
 
+  // The scan limit bounds the listing, not an explicit reference. A reference names
+  // one registry entry, so only that entry is checked against the disk, wherever
+  // it sorts in the registry.
   const resolveProject = async (projectRef) => {
     if (!PROJECT_REF_PATTERN.test(projectRef || "")) return null;
-    const projects = await validatedProjects();
-    return projects.find((project) => project.projectRef === projectRef) || null;
+    for (const entry of await registryEntries()) {
+      if (entry?.projectRef !== projectRef) continue;
+      const project = await validateProjectEntry(entry);
+      if (project) return project;
+    }
+    return null;
   };
 
   const listSessions = async (projectRef) => {
@@ -1302,7 +1312,7 @@ export function createLiveHubProjectCatalog(options = {}) {
         // Indexed assignment, not push: the lanes finish in whatever order disk
         // timing gives them, and the reader's project list must not reshuffle
         // between two identical requests.
-        described[index] = await describeProject(projects[index], nowMs);
+        described[index] = await describeResolvedProject(projects[index], nowMs);
       }
     };
     const lanes = Math.min(scanPolicy.projectScanConcurrency, projects.length);
@@ -1310,7 +1320,7 @@ export function createLiveHubProjectCatalog(options = {}) {
     return described;
   };
 
-  const describeProject = async (project, nowMs) => {
+  const describeResolvedProject = async (project, nowMs) => {
     const { sessions, omittedSessionCount, discovery } = await listSessionsForProject(project, {
       profile,
       maxSessions,
@@ -1337,10 +1347,16 @@ export function createLiveHubProjectCatalog(options = {}) {
     };
   };
 
+  const describeProject = async (projectRef) => {
+    const project = await resolveProject(projectRef);
+    return project ? describeResolvedProject(project, now()) : null;
+  };
+
   return {
     profile,
     listProjects,
     resolveProject,
+    describeProject,
     listSessions,
   };
 }
