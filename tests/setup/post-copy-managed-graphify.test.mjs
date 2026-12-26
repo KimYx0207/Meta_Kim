@@ -36,6 +36,15 @@ childProcess.spawnSync = (command, args, options) => {
   if (process.env.FIXTURE_FAIL_PACKAGE && call.startsWith("-m pip install")) return failed;
   if (call === "-m graphify hook install") writeFileSync(process.env.FIXTURE_HOOK, "overwritten by native install\\n");
   if (call === "-m graphify update .") writeFileSync(process.env.FIXTURE_GRAPH, "raw update\\n");
+  if (basename(args[0] ?? "") === "graphify-managed.py" && args[1] === "status") {
+    if (process.env.FIXTURE_FAIL_STATUS) return failed;
+    const wiringReady = process.env.FIXTURE_READY === "1";
+    return { ...ok, status: wiringReady ? 0 : 1, stdout: JSON.stringify({ installed: true, wiringReady }) };
+  }
+  if (basename(args[0] ?? "") === "graphify-managed.py" && args[1] === "run") {
+    if (process.env.FIXTURE_EXPECT_AUTO && options.env.META_KIM_POST_COPY_AUTO !== "worker") return failed;
+    if (process.env.FIXTURE_FAIL_RUN) return { ...failed, stdout: "private receipt" };
+  }
   if (basename(args[0] ?? "") === "graphify-managed.py" && args[1] === "install") {
     if (process.env.FIXTURE_FAIL_REPAIR) return failed;
     writeFileSync(process.env.FIXTURE_HOOK, process.env.FIXTURE_MANAGED_HOOK);
@@ -84,8 +93,8 @@ function fixture(t) {
   writeFileSync(preload, fixtureSource);
   return {
     root, directory, env, python, config, runGit,
-    run(cwd = root) {
-      const result = spawnSync(process.execPath, ["--import", pathToFileURL(preload).href, script, "--auto-worker"], {
+    run(cwd = root, args = ["--auto-worker"]) {
+      const result = spawnSync(process.execPath, ["--import", pathToFileURL(preload).href, script, ...args], {
         cwd, env, encoding: "utf8", timeout: 15000, windowsHide: true,
       });
       const marker = join(cwd, ".meta-kim", "state", "default", "post-copy-init.json");
@@ -113,6 +122,41 @@ test("post-copy uses the managed interpreter and refreshes only through the grap
   for (const event of gitHookEvents) {
     assert.equal(readFileSync(join(f.root, ".git", "hooks", event), "utf8"), f.env.FIXTURE_MANAGED_HOOK);
   }
+});
+
+test("automatic refresh reuses the registered manager even after a failed run", (t) => {
+  const f = fixture(t);
+  f.env.FIXTURE_READY = "1";
+  f.env.FIXTURE_EXPECT_AUTO = "1";
+  f.env.FIXTURE_FAIL_RUN = "1";
+  const failed = f.run();
+  assert.equal(failed.status, 1);
+  assert.equal(failed.marker?.status, "failed");
+  assert.doesNotMatch(failed.stderr + failed.marker.message, /private receipt/);
+  assert.deepEqual(failed.calls.map((call) => call[2]), ["status", "run"]);
+  delete f.env.FIXTURE_FAIL_RUN;
+  const retry = f.run();
+  assert.equal(retry.status, 0, retry.stderr);
+  assert.equal(retry.marker?.status, "passed");
+  assert.deepEqual(retry.calls.map((call) => call[2]), ["status", "run", "status", "run"]);
+  assert.equal(readFileSync(f.env.FIXTURE_GRAPH, "utf8"), "original graph\n");
+});
+
+test("a failed status probe does not authorize overwriting the runtime", (t) => {
+  const f = fixture(t);
+  f.env.FIXTURE_FAIL_STATUS = "1";
+  const result = f.run();
+  assert.equal(result.status, 1);
+  assert.equal(result.marker?.status, "failed");
+  assert.deepEqual(result.calls.map((call) => call[2]), ["status"]);
+});
+
+test("explicit post-copy still installs before refreshing an already wired manager", (t) => {
+  const f = fixture(t);
+  f.env.FIXTURE_READY = "1";
+  const result = f.run(f.root, []);
+  assert.equal(result.status, 0, result.stderr);
+  assert.deepEqual(result.calls.slice(-2).map((call) => call[2]), ["install", "run"]);
 });
 
 test("post-copy cannot overwrite shared managed hooks from a linked worktree", (t) => {

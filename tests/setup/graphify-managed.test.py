@@ -257,6 +257,72 @@ class ManagedGraphifyTests(unittest.TestCase):
         })
         return repo, state
 
+    def test_failed_producer_defers_only_matching_automatic_retries(self):
+        graph = self.write_minimal_native_graph() / "graph.json"
+        # Protect an actual native endpoint with a curated relationship, then rename it.
+        seed = json.loads(graph.read_text())
+        seed["links"].append({**seed["links"][0], "_origin": "semantic",
+                              "relation": "explains", "confidence": "INFERRED"})
+        graph.write_text(json.dumps(seed))
+        original = graph.read_bytes()
+        code = self.repo / "app.py"
+        source = code.read_text()
+        code.write_text(source.replace("alpha", "beta"))
+        project = self.repo / "subproject"
+        project.mkdir()
+        for guide in ("AGENTS.md", "CLAUDE.md"):
+            (project / guide).write_text("# Project\n\n## graphify\n")
+        self.run_manager("install")
+        state = self.repo / ".git/graphify"
+        log = state / "worker.log"
+        self.git("commit", "--allow-empty", "-qm", "trigger managed refresh")
+        deadline = time.monotonic() + 60
+        while time.monotonic() < deadline:
+            failed = self.read_status()["lastRun"] or {}
+            if failed.get("status") == "failed":
+                break
+            time.sleep(0.05)
+        self.assertEqual(failed["status"], "failed")
+        self.assertEqual(failed["request"]["event"], "post-commit")
+        self.assertIn("protected_identity_missing_or_ambiguous", log.read_text())
+
+        def expect_failure(command, expected_calls):
+            result = self.run_manager(command, check=False)
+            self.assertNotEqual(result.returncode, 0)
+            self.assertEqual(log.read_text().count("Start "), expected_calls)
+            self.assertEqual(graph.read_bytes(), original)
+            self.assertFalse((state / "candidate").exists())
+
+        expect_failure("work", 1)
+        manager = state / "runtime" / SCRIPT.name
+        installed = manager.stat().st_ino
+        worker = SCRIPT.with_name("project-post-copy-init.mjs")
+        auto = subprocess.run(["node", str(worker), "--auto-worker", "--project-root", str(project)],
+                              cwd=project, env={**self.env, "PIP_NO_INDEX": "1"}, capture_output=True,
+                              text=True, timeout=60)
+        self.assertNotEqual(auto.returncode, 0)
+        self.assertIn("retry deferred", auto.stderr)
+        self.assertEqual(manager.stat().st_ino, installed)
+        self.assertEqual(log.read_text().count("Start "), 1)
+        self.assertEqual(self.read_status()["lastRun"], failed)
+        self.assertNotEqual(json.loads((state / "request.json").read_text())["id"], failed["request"]["id"])
+
+        failed_at = failed["at"]
+        failed["at"] = failed_at - 3601
+        managed.write_json(state / "status.json", failed)
+        expect_failure("work", 1)
+        failed["at"] = failed_at - 86401
+        managed.write_json(state / "status.json", failed)
+        expect_failure("work", 2)
+        code.write_text(source.replace("alpha", "gamma"))
+        expect_failure("work", 3)
+        expect_failure("run", 4)
+        expect_failure("work", 4)
+
+        code.write_text(source)
+        self.run_manager("work")
+        self.assertEqual(self.read_status()["lastRun"]["status"], "success")
+
     def test_failed_producer_does_not_modify_current(self):
         repo, state = self.prepare_managed_state()
         managed.write_json(state / "request.json", {"id": "failed", "event": "manual", "at": time.time()})

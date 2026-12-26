@@ -220,6 +220,42 @@ if (!python) {
 }
 console.log(`[Meta_Kim] Using Python for graphify: ${formatPythonLauncher(python)}`);
 
+function runManagedAction(action) {
+  const result = runManagedGraphLifecycle(rootDir, action, python);
+  if (result.status !== 0) {
+    fail(`[Meta_Kim] Managed Graphify ${action} failed: ${result.stderr?.trim() || result.error?.message || "retry manually"}`, result.status || 1);
+  }
+}
+
+function markInitialized() {
+  writeAutoMarker("passed", {
+    mode: autoWorkerMode ? "auto" : "manual",
+    graphPath: join(rootDir, "graphify-out", "graph.json"),
+  });
+  console.log("[Meta_Kim] graphify is initialized for:", rootDir);
+}
+
+if (managedGraph && autoWorkerMode) {
+  process.env.META_KIM_POST_COPY_AUTO = "worker";
+  const probe = runManagedGraphLifecycle(rootDir, "status", python);
+  let state;
+  try {
+    state = JSON.parse(probe.stdout);
+  } catch {
+    fail(`[Meta_Kim] Managed Graphify status failed: ${probe.stderr?.trim() || probe.error?.message || "invalid response"}`);
+  }
+  // A failed refresh says nothing about wiring. Only an explicit negative
+  // wiring check permits automatic repair of a registered runtime.
+  if (state?.installed !== true || typeof state.wiringReady !== "boolean" || probe.status !== (state.wiringReady ? 0 : 1)) {
+    fail("[Meta_Kim] Unexpected managed Graphify status. Check the installation and retry.");
+  }
+  if (state.wiringReady) {
+    runManagedAction("run");
+    markInitialized();
+    process.exit(0);
+  }
+}
+
 if (managedGraph) {
   const result = reconcileGraphifyPackage(python);
   if (!result.ok) fail(`[Meta_Kim] ${result.code}: ${readProcessText(result.processResult)}`);
@@ -259,17 +295,9 @@ for (const platform of graphifyPlatforms()) {
 }
 
 if (managedGraph) {
-  for (const action of ["install", "run"]) {
-    const result = runManagedGraphLifecycle(rootDir, action, python);
-    if (result.status !== 0) {
-      fail(`[Meta_Kim] Managed Graphify ${action} failed: ${readProcessText(result)}`, result.status || 1);
-    }
-  }
+  runManagedAction("install");
+  runManagedAction("run");
 } else {
   runPython(python, ["-m", "graphify", "update", "."]);
 }
-writeAutoMarker("passed", {
-  mode: autoWorkerMode ? "auto" : "manual",
-  graphPath: join(rootDir, "graphify-out", "graph.json"),
-});
-console.log("[Meta_Kim] graphify is initialized for:", rootDir);
+markInitialized();
