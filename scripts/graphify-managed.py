@@ -183,7 +183,9 @@ def source_snapshot(repo):
     paths = set(git(repo, "ls-files", "-z", "--cached", "--others", "--exclude-standard").split(b"\0"))
     for raw in sorted(paths - {b""}):
         relative = os.fsdecode(raw)
-        if "graphify-out" in Path(relative).parts:
+        # The launcher rewrites this marker before and after every automatic attempt.
+        parts = Path(relative).parts
+        if "graphify-out" in parts or parts[-4:] == (".meta-kim", "state", "default", "post-copy-init.json"):
             continue
         file = repo / relative
         try:
@@ -347,11 +349,15 @@ def status(repo, state):
     config = read_json(state / "config.json")
     manager = Path(config["manager"]) if config else SCRIPT
     directory = hooks_path(repo)
-    hooks = {event: (directory / event).is_file() and hook_block(repo, event, manager) in (directory / event).read_text()
+    hooks = {event: (directory / event).is_file() and not (directory / event).is_symlink()
+             and os.access(directory / event, os.X_OK) and hook_block(repo, event, manager) in (directory / event).read_text()
              for event in EVENTS}
     alias = subprocess.run(["git", "-C", str(repo), "config", "--local", "--get", "alias.meta-graphify"],
                            env=clean_environment(), capture_output=True, text=True).stdout.strip()
-    runtime_ready = (bool(config) and manager.is_file() and not manager.is_symlink()
+    runtime_ready = (bool(config) and config.get("owner") == "Meta_Kim" and config.get("repo") == str(repo)
+                     and manager == state / "runtime" / SCRIPT.name
+                     and Path(config["producer"]) == manager.with_name(PRODUCER.name)
+                     and manager.is_file() and not manager.is_symlink()
                      and Path(config["producer"]).is_file() and not Path(config["producer"]).is_symlink()
                      and manager.with_name(BASELINE.name).is_file() and not manager.with_name(BASELINE.name).is_symlink()
                      and not manager.parent.is_symlink())
@@ -448,6 +454,19 @@ def clean_ast_cache(output):
             total -= size
 
 
+class ProducerFailure(RuntimeError):
+    def __init__(self, code, timed_out, last_line):
+        super().__init__(f"Graphify producer failed: exit={code}, timeout={timed_out}")
+        # The producer emits a final JSON error. Never copy its free-form detail into status.
+        try:
+            result = json.loads(last_line)
+        except ValueError:
+            result = None
+        protected = (isinstance(result, dict) and result.get("ok") is False
+                     and str(result.get("error", "")).startswith("protected_"))
+        self.retry_seconds = 86400 if protected and not timed_out else 3600
+
+
 def run_producer(repo, candidate, logger):
     process = subprocess.Popen([sys.executable, str(PRODUCER), "--repo", str(repo), "--candidate", str(candidate)],
                                cwd=repo, env=clean_environment(), stdout=subprocess.PIPE,
@@ -464,11 +483,12 @@ def run_producer(repo, candidate, logger):
     timer = threading.Timer(900, expire)
     timer.start()
     try:
+        line = ""
         for line in process.stdout:
             logger.info(line.rstrip()[:8192])
         code = process.wait()
         if code or timed_out.is_set():
-            raise RuntimeError(f"Graphify producer failed: exit={code}, timeout={timed_out.is_set()}")
+            raise ProducerFailure(code, timed_out.is_set(), line)
     finally:
         timer.cancel()
         timer.join()
@@ -534,16 +554,25 @@ def work(repo, state):
                 if not item:
                     return
                 last = read_json(state / "status.json", {})
-                if last.get("request", {}).get("id") == item["id"] and last.get("status") in {"success", "unchanged"}:
+                if (last.get("request") or {}).get("id") == item["id"] and last.get("status") in {"success", "unchanged"}:
                     return
                 started = time.time()
                 source = source_snapshot(repo)
                 success = read_json(state / "success.json", {})
                 prior_receipt = success.get("receipt", {})
                 current_output = output_snapshot(current)
+                protected = protected_snapshot(repo, prior_receipt)
+                inputs = {"source": source, "output": current_output, "protected": protected,
+                          "runtime": [hashlib.sha256(p.read_bytes()).hexdigest() for p in (SCRIPT, PRODUCER, BASELINE)]}
+                # An explicit run bypasses the delay once, even if another worker takes its request.
+                manual = item.get("manual") and item["id"] != (last.get("request") or {}).get("id")
+                if (not manual and last.get("status") == "failed" and last.get("failedInputs") == inputs
+                        and 0 <= started - last["at"] < last.get("retrySeconds", 0)):
+                    logger.warning("Deferring repeated producer failure; request %s pending", item["id"])
+                    return False
                 if (success.get("source") == source and success.get("outputSnapshot") == current_output
                         and prior_receipt.get("graphSha256") == graph_digest(current)
-                        and success.get("protectedOutputStatSha256") == protected_snapshot(repo, prior_receipt)):
+                        and success.get("protectedOutputStatSha256") == protected):
                     write_json(state / "status.json", {"status": "unchanged", "request": item, "at": started, "source": source})
                     if read_json(state / "request.json")["id"] == item["id"]:
                         return
@@ -582,8 +611,10 @@ def work(repo, state):
             raise RuntimeError("Sources kept changing; retained last valid graph and pending request")
         except BaseException as error:
             logger.exception("Refresh failed; current graph remains available")
-            write_json(state / "status.json", {"status": "failed", "request": item,
-                                               "at": time.time(), "error": str(error)})
+            failure = {"status": "failed", "request": item, "at": time.time(), "error": str(error)}
+            if isinstance(error, ProducerFailure):
+                failure.update(failedInputs=inputs, retrySeconds=error.retry_seconds)
+            write_json(state / "status.json", failure)
             raise
         finally:
             try:
@@ -625,8 +656,13 @@ def main():
         return subprocess.run([sys.executable, "-m", "graphify", args.command, *forwarded], cwd=repo, env=env).returncode
     else:
         if args.command == "run":
-            write_json(state / "request.json", {"id": uuid.uuid4().hex, "event": args.event, "at": time.time()})
-        work(repo, state)
+            manual = args.event == "managed-rebuild" and os.getenv("META_KIM_POST_COPY_AUTO") not in {"1", "worker"}
+            write_json(state / "request.json", {"id": uuid.uuid4().hex, "event": args.event,
+                                                "at": time.time(), "manual": manual})
+        if work(repo, state) is False:
+            print("Graphify retry deferred after a producer failure. Check managed-status "
+                  "or retry with git meta-graphify run.", file=sys.stderr)
+            return 1
         print(json.dumps(status(repo, state), ensure_ascii=False))
 
 
