@@ -5,6 +5,7 @@ patch only the manager producer boundary for failure/race cases.
 """
 from __future__ import annotations
 
+import hashlib
 import importlib.util
 import json
 import os
@@ -353,6 +354,87 @@ class ManagedGraphifyTests(unittest.TestCase):
         self.assertEqual(success["request"]["id"], "first")
         self.assertEqual(len(calls), 1)
         self.assertTrue((repo / "graphify-out" / "managed-receipt.json").is_file())
+
+    def test_installed_refresh_reuses_only_unchanged_ast_and_repairs_bad_entries(self):
+        for i in range(12):
+            (self.repo / f"unit{i}.py").write_text(f"def stable_{i}():\n    return {i}\n")
+        self.install_with_custom_hooks()
+        self.git("meta-graphify", "run")  # include the installed guide
+        current = self.repo / "graphify-out"
+        cache = current / "cache"
+        semantic = cache / "semantic" / "keep.json"
+        semantic.parent.mkdir(exist_ok=True)
+        semantic.write_text('{"keep":true}')
+        entries = sorted((cache / "ast").glob("*/*.json"))
+        self.assertGreaterEqual(len(entries), 13)
+        corrupt = entries.pop()
+        expected = corrupt.read_bytes()
+        corrupt.write_bytes(b"{")
+        before = {p: (p.stat().st_ino, p.stat().st_mtime_ns, p.read_bytes()) for p in entries}
+        (self.repo / "new.py").write_text("def newly_added():\n    return 8\n")
+        self.git("meta-graphify", "run")
+        status = self.read_status()
+        self.assertTrue(status["wiringReady"])
+        receipt = status["lastSuccess"]["receipt"]
+        graph = (current / "graph.json").read_bytes()
+        self.assertEqual(receipt["graphSha256"], hashlib.sha256(graph).hexdigest())
+        self.assertTrue(any("newly_added" in n["label"] for n in json.loads(graph)["nodes"]))
+        self.assertEqual(corrupt.read_bytes(), expected)
+        self.assertEqual(semantic.read_text(), '{"keep":true}')
+        self.assertEqual(len(list((cache / "ast").glob("*/*.json"))), len(before) + 2)
+        self.assertFalse((self.repo / ".git/graphify/previous/cache/ast").exists())
+        for p, identity in before.items():
+            self.assertEqual((p.stat().st_ino, p.stat().st_mtime_ns, p.read_bytes()), identity)
+        self.git("meta-graphify", "run")
+        self.assertEqual(self.read_status()["lastRun"]["status"], "unchanged")
+
+    def test_native_candidate_writes_only_delta_and_keeps_current_until_publish(self):
+        repo, state = self.prepare_managed_state()
+        current = repo / "graphify-out"
+        candidate = state / "candidate"
+        before = {p: p.read_bytes() for p in (current / "cache/ast").glob("*/*.json")}
+        self.assertTrue(before)
+        (repo / "extra.py").write_text("def extra():\n    return 42\n")
+        managed.copy_seed(current, candidate)
+        self.assertEqual(list((candidate / "cache/ast").glob("*/*.json")), [])
+        completed = subprocess.run([sys.executable, str(managed.PRODUCER), "--repo", str(repo),
+                                    "--candidate", str(candidate)], cwd=repo, env=self.env,
+                                   capture_output=True, text=True, timeout=60)
+        self.assertEqual(completed.returncode, 0, completed.stderr + completed.stdout)
+        self.assertEqual(len(list((candidate / "cache/ast").glob("*/*.json"))), 1)
+        self.assertEqual({p: p.read_bytes() for p in (current / "cache/ast").glob("*/*.json")}, before)
+
+    def test_interrupted_ast_merge_recovers_before_noop_and_rejects_links(self):
+        self.install_with_custom_hooks()
+        self.git("meta-graphify", "run")
+        state = self.repo / ".git/graphify"
+        current = self.repo / "graphify-out"
+        warm = managed.ast_namespace(state / "previous")
+        delta = managed.ast_namespace(current)
+        warm.parent.mkdir(parents=True, exist_ok=True)
+        # Reproduce the on-disk boundary after publication, with one entry
+        # already transferred and the last one still in the new bundle.
+        original = {p.name: (p.stat().st_ino, p.read_bytes()) for p in delta.iterdir()}
+        self.assertGreaterEqual(len(original), 2)
+        delta.rename(warm)
+        delta.mkdir()
+        last = next(iter(original))
+        (warm / last).rename(delta / last)
+        outside = self.base / "sentinel"
+        outside.write_text("keep")
+        link = warm / ("0" * 64 + ".json")
+        link.symlink_to(outside)
+        self.assertNotEqual(self.git("meta-graphify", "run", check=False).returncode, 0)
+        self.assertEqual(outside.read_text(), "keep")
+        self.assertTrue((delta / last).exists())
+        link.unlink()
+        expired = warm / ("f" * 64 + ".json")
+        expired.write_text("{}")
+        os.utime(expired, (1, 1))
+        self.git("meta-graphify", "run")
+        self.assertEqual(self.read_status()["lastRun"]["status"], "unchanged")
+        self.assertEqual({p.name: (p.stat().st_ino, p.read_bytes()) for p in delta.iterdir()}, original)
+        self.assertFalse(warm.exists())
 
     def test_manual_memory_build_boundary_and_cost_record_survive_two_promotions(self):
         self.install_with_custom_hooks()

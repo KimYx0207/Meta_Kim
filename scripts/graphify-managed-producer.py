@@ -2,6 +2,8 @@
 """Build one isolated candidate with the installed baseline Graphify runtime."""
 import argparse
 from collections import Counter, defaultdict
+from contextlib import contextmanager
+from contextvars import ContextVar
 import gc
 import hashlib
 import importlib.metadata
@@ -364,6 +366,52 @@ def native_command(native, arguments):
         raise RuntimeError("native_command_failed")
 
 
+@contextmanager
+def read_warm_ast(repo, candidate):
+    """Only the pinned extractor's lookup reads the live AST namespace.
+
+    Native cache_dir still creates and prunes only candidate directories.
+    Misses, worker writes and all semantic lookups retain their native route.
+    """
+    import importlib
+    cache = importlib.import_module("graphify.cache")
+    extract = importlib.import_module("graphify.extract")
+    if candidate != repo / ".git/graphify/candidate":
+        yield
+        return
+    delta = cache.cache_dir()
+    warm = repo / "graphify-out/cache/ast" / delta.name
+    if not warm.is_dir() or any(delta.iterdir()):
+        yield
+        return
+    if warm.resolve() != warm or delta.parent != candidate / "cache/ast":
+        raise RuntimeError("unexpected_ast_cache_path")
+    with os.scandir(warm) as entries:
+        for entry in entries:
+            if not entry.is_file(follow_symlinks=False) or entry.stat(follow_symlinks=False).st_nlink != 1:
+                raise RuntimeError("unsafe_ast_cache_entry")
+    lookup = ContextVar("managed_ast_lookup", default=False)
+    original_load, original_dir = extract.load_cached, cache.cache_dir
+
+    def load(*args, **kwargs):
+        token = lookup.set(True)
+        try:
+            return original_load(*args, **kwargs)
+        finally:
+            lookup.reset(token)
+
+    def directory(root=Path("."), kind="ast", prompt_fp=None):
+        if kind == "ast" and lookup.get():
+            return warm
+        return original_dir(root, kind, prompt_fp)
+
+    extract.load_cached, cache.cache_dir = load, directory
+    try:
+        yield
+    finally:
+        extract.load_cached, cache.cache_dir = original_load, original_dir
+
+
 def produce(repo, candidate):
     repo, candidate = repo.resolve(), candidate.resolve()
     if not candidate.is_dir() or candidate == repo or candidate.is_relative_to(repo / "graphify-out"):
@@ -393,7 +441,8 @@ def produce(repo, candidate):
     detector.ignored_predicate = ignored_predicate
     cluster.remap_communities_to_previous = remap_sparse
     native = importlib.import_module("graphify.__main__")
-    native_command(native, ["update", str(repo), "--no-cluster"])
+    with read_warm_ast(repo, candidate):
+        native_command(native, ["update", str(repo), "--no-cluster"])
     graph = json.loads((candidate / "graph.json").read_text(encoding="utf-8"))
     restored = retain(before, graph, restore=True)
     graph["built_at_commit"] = head

@@ -372,6 +372,44 @@ def request(repo, state, event):
                      close_fds=True)
 
 
+def ast_namespace(output):
+    # Match Graphify's extractor and key schema, never semantic or legacy caches.
+    from graphify.cache import _AST_CACHE_SCHEMA
+    return output / "cache/ast" / f"v{GRAPHIFY_VERSION}-s{_AST_CACHE_SCHEMA}"
+
+
+def native_ast_entries(directory):
+    # Fall back to a complete seed for nonstandard layouts. Never move links.
+    with os.scandir(directory) as entries:
+        for entry in entries:
+            info = entry.stat(follow_symlinks=False)
+            if stat.S_ISDIR(info.st_mode):
+                return False
+            if not stat.S_ISREG(info.st_mode) or info.st_nlink != 1:
+                raise RuntimeError("Expected a plain AST entry")
+            if not re.fullmatch(r"[a-f0-9]{64}\.json", entry.name):
+                return False
+    return True
+
+
+def seed_artifact(source, target, warm):
+    # Descend only the two parents of the warm namespace. Keep APFS clones
+    # for its siblings (including potentially expensive semantic caches).
+    if warm and (source == warm or source in warm.parents):
+        target.mkdir()
+        if source != warm:
+            for child in source.iterdir():
+                seed_artifact(child, target / child.name, warm)
+        return
+    if sys.platform == "darwin" and subprocess.run(
+            ["/bin/cp", "-cR", str(source), str(target)], capture_output=True).returncode == 0:
+        return
+    if source.is_dir():
+        shutil.copytree(source, target, dirs_exist_ok=True)
+    else:
+        shutil.copy2(source, target)
+
+
 def copy_seed(current, candidate):
     assert_plain_tree(current.parent, current)
     assert_plain_path(current.parent, candidate)
@@ -384,14 +422,10 @@ def copy_seed(current, candidate):
             continue  # Native dated backups are superseded by the one previous bundle.
         if source.is_symlink():
             raise RuntimeError(f"Graph seed is not a plain artifact: {source}")
-        # APFS clones avoid another physical full graph copy; never use hard links.
-        cloned = sys.platform == "darwin" and subprocess.run(
-            ["/bin/cp", "-cR", str(source), str(candidate / name)], capture_output=True).returncode == 0
-        if not cloned:
-            if source.is_dir():
-                shutil.copytree(source, candidate / name, dirs_exist_ok=True)
-            else:
-                shutil.copy2(source, candidate / name)
+        warm = ast_namespace(current) if name == "cache" and (source / "ast").is_dir() else None
+        if warm and (not warm.is_dir() or not native_ast_entries(warm)):
+            warm = None
+        seed_artifact(source, candidate / name, warm)
 
 
 def output_snapshot(output):
@@ -446,6 +480,35 @@ def clean_ast_cache(output):
             with plain_directory_fd(output, file.parent) as parent:
                 os.unlink(file.name, dir_fd=parent)
             total -= size
+
+
+def reuse_ast_cache(current, previous):
+    """Merge a verified delta, then move the warm directory back in one rename.
+
+    Under the worker lock, entries already moved on an interrupted pass are
+    absent from the delta. Either bundle may be missing on a cold start.
+    """
+    root = current.parent
+    assert_plain_path(root, previous / "cache/ast")
+    if not (previous / "cache/ast").is_dir():
+        return
+    warm, delta = ast_namespace(previous), ast_namespace(current)
+    for path in (warm, delta):
+        assert_plain_path(root, path)
+        if not path.is_dir():
+            return
+    with plain_directory_fd(root, delta) as src, plain_directory_fd(root, warm) as dst:
+        if not native_ast_entries(src) or not native_ast_entries(dst):
+            return
+        for name in os.listdir(src):
+            info = os.stat(name, dir_fd=src, follow_symlinks=False)
+            if not stat.S_ISREG(info.st_mode) or info.st_nlink != 1:
+                raise RuntimeError("Expected a plain AST entry")
+            os.replace(name, name, src_dir_fd=src, dst_dir_fd=dst)
+    # Until pruning finishes the warm directory still identifies a
+    # resumable merge. A kill after the rename cannot bypass retention.
+    clean_ast_cache(previous)
+    replace_managed_directory(root, warm, delta)
 
 
 def run_producer(repo, candidate, logger):
@@ -533,8 +596,13 @@ def work(repo, state):
                 item = read_json(state / "request.json")
                 if not item:
                     return
+                if attempt == 0 and (previous / "cache/ast").exists():
+                    assert_plain_path(repo, current / "managed-receipt.json", directory=False)
+                    published = read_json(current / "managed-receipt.json", {})
+                    if published.get("ok") is True and published.get("graphSha256") == graph_digest(current):
+                        reuse_ast_cache(current, previous)
                 last = read_json(state / "status.json", {})
-                if last.get("request", {}).get("id") == item["id"] and last.get("status") in {"success", "unchanged"}:
+                if (last.get("request") or {}).get("id") == item["id"] and last.get("status") in {"success", "unchanged"}:
                     return
                 started = time.time()
                 source = source_snapshot(repo)
@@ -568,6 +636,7 @@ def work(repo, state):
                 clean_ast_cache(candidate)
                 assert_plain_tree(repo, current)
                 publish(current, candidate, previous)
+                reuse_ast_cache(current, previous)
                 # Rollback needs the verified bundle, not a duplicate extraction cache.
                 if (previous / "cache/ast").exists():
                     remove_managed_tree(repo, previous / "cache/ast")
