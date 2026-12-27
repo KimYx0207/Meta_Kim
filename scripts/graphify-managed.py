@@ -129,7 +129,7 @@ def replace_managed_directory(root, source, destination):
 def assert_managed_directories(repo, state):
     for directory in (state, state / "runtime", state / "candidate", state / "previous", repo / "graphify-out"):
         assert_plain_path(repo, directory)
-    for name in ("config.json", "request.json", "status.json", "success.json", "worker.lock", "worker.log",
+    for name in ("config.json", "request.json", "status.json", "success.json", "promotion.json", "worker.lock", "worker.log",
                  "worker.log.1", "worker.log.2", "worker.log.3"):
         assert_plain_path(repo, state / name, directory=False)
 
@@ -483,10 +483,79 @@ def run_producer(repo, candidate, logger):
         process.stdout.close()
 
 
+def exchange_macos(current, candidate):
+    """Atomically replace a populated directory, retaining both directory objects."""
+    import ctypes
+
+    swap = ctypes.CDLL(None, use_errno=True).renameatx_np
+    swap.argtypes = (ctypes.c_int, ctypes.c_char_p, ctypes.c_int, ctypes.c_char_p, ctypes.c_uint)
+    swap.restype = ctypes.c_int
+    with plain_directory_fd(current.parent, current.parent) as left:
+        with plain_directory_fd(current.parent, candidate.parent) as right:
+            for parent, name in ((left, current.name), (right, candidate.name)):
+                if not stat.S_ISDIR(os.stat(name, dir_fd=parent, follow_symlinks=False).st_mode):
+                    raise RuntimeError("Graph exchange requires two plain directories")
+            rename_swap = 0x00000002  # Darwin <sys/stdio.h>, RENAME_SWAP
+            if swap(left, os.fsencode(current.name), right, os.fsencode(candidate.name), rename_swap):
+                code = ctypes.get_errno()
+                raise OSError(code, f"Atomic graph exchange failed: {os.strerror(code)}")
+
+
+def archive_previous(root, candidate, previous):
+    # After the exchange, candidate owns the last published graph.
+    if previous.exists():
+        remove_managed_tree(root, previous)
+    replace_managed_directory(root, candidate, previous)
+
+
+def directory_id(path):
+    info = path.lstat()
+    if not stat.S_ISDIR(info.st_mode):
+        raise RuntimeError("Expected a plain graph directory")
+    return [info.st_dev, info.st_ino]
+
+
+def recover_exchange(state, current, candidate, previous):
+    """Finish a committed exchange even if failure cleanup or another recovery was interrupted."""
+    marker = state / "promotion.json"
+    if not marker.exists():
+        return
+    assert_plain_path(current.parent, marker, directory=False, allow_missing=False)
+    intent = read_json(marker)
+    live = directory_id(current)
+    if live == intent["old"] and directory_id(candidate) == intent["new"]:
+        # No exchange took place. Normal cleanup can discard the uncommitted build.
+        marker.unlink()
+        return
+    old = candidate if candidate.exists() else previous
+    if live != intent["new"] or directory_id(old) != intent["old"]:
+        raise RuntimeError("Unexpected graph directories during publication recovery")
+    assert_plain_tree(current.parent, current)
+    assert_plain_tree(current.parent, old)
+    result = intent["result"]
+    receipt = read_json(current / "managed-receipt.json")
+    if (not receipt or receipt != result["receipt"] or receipt.get("ok") is not True
+            or receipt.get("head") != result["source"]["head"] or graph_digest(current) != receipt.get("graphSha256")
+            or output_snapshot(current) != result["outputSnapshot"]):
+        raise RuntimeError("Cannot verify interrupted graph publication")
+    if old == candidate:
+        archive_previous(current.parent, candidate, previous)
+    # Preserve the original request and source snapshot. A newer request must still run.
+    result.update(status="success", finishedAt=time.time(),
+                  protectedOutputStatSha256=receipt.get("protectedSourceStatSha256"))
+    write_json(state / "success.json", result)
+    write_json(state / "status.json", result)
+    marker.unlink()
+
+
 def publish(current, candidate, previous):
     root = current.parent
     for directory in (current, candidate, previous):
         assert_plain_path(root, directory)
+    if sys.platform == "darwin":
+        exchange_macos(current, candidate)
+        archive_previous(root, candidate, previous)
+        return
     if previous.exists():
         remove_managed_tree(root, previous)
     try:
@@ -514,6 +583,8 @@ def work(repo, state):
         logger.addHandler(handler)
         current, candidate, previous = repo / "graphify-out", state / "candidate", state / "previous"
         item = None
+        marker = state / "promotion.json"
+        pending = None
         signals = (signal.SIGTERM, signal.SIGINT)
         original_handlers = {number: signal.getsignal(number) for number in signals}
 
@@ -526,6 +597,7 @@ def work(repo, state):
         try:
             for number in signals:
                 signal.signal(number, cancel)
+            recover_exchange(state, current, candidate, previous)
             if not current.exists() and previous.exists():
                 replace_managed_directory(repo, previous, current)
                 logger.info("Recovered the previous graph after an interrupted directory promotion")
@@ -534,7 +606,7 @@ def work(repo, state):
                 if not item:
                     return
                 last = read_json(state / "status.json", {})
-                if last.get("request", {}).get("id") == item["id"] and last.get("status") in {"success", "unchanged"}:
+                if (last.get("request") or {}).get("id") == item["id"] and last.get("status") in {"success", "unchanged"}:
                     return
                 started = time.time()
                 source = source_snapshot(repo)
@@ -567,6 +639,13 @@ def work(repo, state):
                     raise RuntimeError("Producer returned without a matching verified receipt")
                 clean_ast_cache(candidate)
                 assert_plain_tree(repo, current)
+                if sys.platform == "darwin":
+                    pending = {
+                        "old": directory_id(current), "new": directory_id(candidate),
+                        "result": {"request": item, "startedAt": started, "source": source,
+                                   "outputSnapshot": output_snapshot(candidate), "receipt": receipt},
+                    }
+                    write_json(marker, pending)
                 publish(current, candidate, previous)
                 # Rollback needs the verified bundle, not a duplicate extraction cache.
                 if (previous / "cache/ast").exists():
@@ -576,6 +655,8 @@ def work(repo, state):
                           "protectedOutputStatSha256": protected_snapshot(repo, receipt), "receipt": receipt}
                 write_json(state / "success.json", result)
                 write_json(state / "status.json", result)
+                if sys.platform == "darwin":
+                    marker.unlink()
                 logger.info("Published verified graph in %.1fs", time.time() - started)
                 if read_json(state / "request.json")["id"] == item["id"]:
                     return
@@ -587,7 +668,12 @@ def work(repo, state):
             raise
         finally:
             try:
-                if candidate.exists():
+                # A failed swap leaves a disposable build. Once swapped, this path
+                # holds the rollback copy until archive_previous has completed.
+                if (pending and candidate.exists() and directory_id(current) == pending["old"]
+                        and directory_id(candidate) == pending["new"]):
+                    marker.unlink(missing_ok=True)
+                if candidate.exists() and not marker.exists():
                     remove_managed_tree(repo, candidate)
                 logger.removeHandler(handler)
                 handler.close()

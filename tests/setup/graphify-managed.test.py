@@ -16,6 +16,7 @@ import sys
 import tempfile
 import time
 import unittest
+from unittest.mock import patch
 
 SCRIPT = Path(__file__).resolve().parents[2] / "scripts/graphify-managed.py"
 spec = importlib.util.spec_from_file_location("graphify_managed", SCRIPT)
@@ -383,6 +384,73 @@ class ManagedGraphifyTests(unittest.TestCase):
         self.assertEqual(second["lastRun"]["status"], "success")
         self.assertNotEqual(first["lastSuccess"]["protectedOutputStatSha256"], second["lastSuccess"]["protectedOutputStatSha256"])
 
+    @unittest.skipUnless(sys.platform == "darwin", "requires renameatx_np")
+    def test_exchange_keeps_current_readable_and_resumes_without_rebuilding(self):
+        self.install_with_custom_hooks()
+        repo, state = managed.context(self.repo)
+        current, candidate, previous = repo / "graphify-out", state / "candidate", state / "previous"
+        self.git("meta-graphify", "run", timeout=60)
+        before = managed.graph_digest(current)
+        older = previous.stat().st_ino
+        (repo / "app.py").write_text("def replacement():\n    return 9\n")
+        managed.write_json(state / "request.json", {"id": "swap", "event": "manual", "at": time.time()})
+
+        def interrupt(*args):
+            # At the first archive operation the new graph is already at its final path.
+            self.assertNotEqual(managed.graph_digest(current), before)
+            self.assertEqual(managed.graph_digest(candidate), before)
+            self.assertEqual(previous.stat().st_ino, older)
+            raise RuntimeError("archive interrupted")
+
+        with patch.object(managed, "archive_previous", interrupt):
+            with self.assertRaisesRegex(RuntimeError, "archive interrupted"):
+                managed.work(repo, state)
+        committed = current.stat().st_ino
+        receipt = current / "managed-receipt.json"
+        saved, times = receipt.read_bytes(), receipt.stat()
+        receipt.write_text("{}")
+        refused = self.run_manager("work", check=False)
+        self.assertNotEqual(refused.returncode, 0)
+        self.assertIn("Cannot verify interrupted", refused.stderr)
+        self.assertEqual(previous.stat().st_ino, older)
+        self.assertEqual(managed.graph_digest(candidate), before)
+        receipt.write_bytes(saved)
+        os.utime(receipt, ns=(times.st_atime_ns, times.st_mtime_ns))
+        self.git("meta-graphify", "work", timeout=60)
+        result = self.read_status()
+        self.assertEqual(result["lastRun"]["status"], "success")
+        self.assertEqual(result["lastSuccess"]["request"]["id"], "swap")
+        self.assertEqual(result["lastSuccess"]["receipt"]["graphSha256"], managed.graph_digest(current))
+        self.assertEqual(current.stat().st_ino, committed)
+        self.assertEqual(managed.graph_digest(previous), before)
+        self.assertFalse(candidate.exists())
+        self.assertFalse((state / "promotion.json").exists())
+        self.assertIn("replacement", self.run_manager("query", "replacement").stdout)
+        self.assertEqual(json.loads(self.run_manager("run").stdout)["lastRun"]["status"], "unchanged")
+        (repo / "app.py").write_text("def another():\n    return 0\n")
+        self.assertEqual(json.loads(self.run_manager("run").stdout)["lastRun"]["status"], "success")
+        self.assertEqual(previous.stat().st_ino, committed)
+        self.assertFalse((previous / "cache/ast").exists())
+
+    def test_exchange_failure_never_falls_back_to_two_renames(self):
+        self.install_with_custom_hooks()
+        repo, state = managed.context(self.repo)
+        current = repo / "graphify-out"
+        candidate, previous = state / "candidate", state / "previous"
+        managed.copy_seed(current, previous)
+        managed.write_json(state / "request.json", {"id": "failed-swap", "event": "manual", "at": time.time()})
+        paths = current, previous
+        before = [p.stat().st_ino for p in paths]
+        with patch.object(managed.sys, "platform", "darwin"):
+            with patch.object(managed, "exchange_macos", side_effect=OSError("swap unsupported")):
+                with self.assertRaisesRegex(OSError, "swap unsupported"):
+                    managed.work(repo, state)
+        self.assertEqual([p.stat().st_ino for p in paths], before)
+        self.assertFalse(candidate.exists())
+        self.assertFalse((state / "promotion.json").exists())
+        self.assertEqual(self.read_status()["lastRun"]["status"], "failed")
+
+    @patch.object(managed.sys, "platform", "linux")
     def test_publish_exception_restores_previous_current(self):
         current = self.base / "current"
         candidate = self.base / "candidate"
